@@ -61,7 +61,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       # mise.toml で固定したツール（gotestsum）を入れる。Renovate の mise manager がバージョンを追従する。
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       # Windows の既定の pwsh は -coverprofile=coverage.out をドットで分けてしまうため、
       # 3つの OS とも bash で同じコマンドを使う。
       - name: Test
