@@ -308,12 +308,12 @@ func (s *Supervisor) stop(child *platform.Child, done <-chan error) {
 		timeout = 5 * time.Second
 	}
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // 止めた子の終了を待つだけで、終了理由は使わない
 		return
 	case <-time.After(timeout):
 	}
 	_ = child.Kill()
-	<-done
+	<-done //nolint:errcheck // kill 後の終了を待つだけで、終了理由は見ない
 }
 
 // health はプロセスが動いている間、ローカルポートへの接続を定期的に確かめる。失敗しても kill しない。
