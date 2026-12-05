@@ -28,7 +28,7 @@ func waitExit(t *testing.T, cmd *exec.Cmd) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case <-done: //nolint:errcheck // 終了を待つだけで、kill 後の終了コードは見ない
 	case <-time.After(5 * time.Second):
 		t.Fatal("子プロセスが終了しない")
 	}
