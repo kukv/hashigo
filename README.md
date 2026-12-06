@@ -154,9 +154,8 @@ process it started.
 `status` shows the state of each tunnel, its reconnect count and its last error, from the
 state files that `up` writes (`~/.local/state/hashigo/run/`, `%LOCALAPPDATA%\hashigo\run\`
 on Windows) and a TCP check. State files are kept per OS, so `hashigo status` on WSL and
-`hashigo.exe status` do not see each other's `up`. `doctor` checks whether ssh is
-available, port conflicts, the config files
-actually read, key files and missing hosts entries (for tunnels with `hostname`).
+`hashigo.exe status` do not see each other's `up`. `doctor` checks that ssh is
+available, and checks port conflicts, the config files actually read, key files and missing hosts entries (for tunnels with `hostname`).
 
 ## Roadmap
 
