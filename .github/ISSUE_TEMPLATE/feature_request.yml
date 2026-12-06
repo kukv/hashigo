@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         hashigo starts, stops and watches the port forwards defined in YAML, through
-        multi-hop SSH bastions (and, planned, AWS SSM). It ships as a single binary for
+        multi-hop SSH bastions. It ships as a single binary for
         Linux, macOS and Windows (WSL runs the Linux build), so a proposal has to work on all
         of them. Check the phases in the
         [design document](https://github.com/kukv/hashigo/blob/main/docs/superpowers/specs/2026-10-23-hashigo-design.md)

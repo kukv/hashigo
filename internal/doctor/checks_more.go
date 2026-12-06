@@ -4,58 +4,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kukv/hashigo/internal/driver/awscli"
 	"github.com/kukv/hashigo/internal/platform"
 )
 
-// 4. 使用するプロファイルごとの認証状態。非対話で実行するので、MFA が要るときは失敗する
-func (c *checker) profiles() Result {
-	const title = "AWS の認証"
-	ts := c.awsTunnels()
-	if len(ts) == 0 {
-		return na(title)
-	}
-	r := ok(title)
-	h := c.e.Host
-	seen := map[string]bool{}
-	for _, t := range ts {
-		eff := c.e.Config.Effective(t)
-		bin, err := h.AWSBinary(eff.AWS)
-		if err != nil {
-			continue // 3 で報告する
-		}
-		env, _, err := h.AWSConfigFor(eff.AWSConfig)
-		if err != nil {
-			continue // 6 で報告する
-		}
-		profile := awscli.ResolveProfile(eff.Profile, h.Getenv)
-		key := strings.Join(append([]string{bin, profile, eff.Region}, env...), "\x00")
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		args := []string{"sts", "get-caller-identity", "--profile", profile}
-		if eff.Region != "" {
-			args = append(args, "--region", eff.Region)
-		}
-		if _, err := h.Runner(platform.RunOptions{Env: env}).Output(c.ctx, bin, args...); err != nil {
-			msg := platform.ErrText(err)
-			switch {
-			case awscli.IsAuthExpired(msg):
-				r.line(Fail, "%s: %s", profile, awscli.LoginHint(bin, profile))
-			case strings.Contains(msg, "MFA"):
-				r.line(Warn, "%s: 要認証（MFA）。up のときに入力します", profile)
-			default:
-				r.line(Fail, "%s: %s", profile, msg)
-			}
-			continue
-		}
-		r.line(OK, "%s: 認証済み", profile)
-	}
-	return r
-}
-
-// 7. IdentityFile の存在。ssh -G は既定の鍵も列挙するので、1つも存在しないときだけ警告する
+// 5. IdentityFile の存在。ssh -G は既定の鍵も列挙するので、1つも存在しないときだけ警告する
 func (c *checker) identityFiles() Result {
 	const title = "鍵ファイル（IdentityFile）"
 	ts := c.tunnels("ssh")
@@ -76,7 +28,7 @@ func (c *checker) identityFiles() Result {
 		}
 		arg, _, err := h.SSHConfigFor(eff.SSHConfig)
 		if err != nil {
-			continue // 6 で報告する
+			continue // 4 で報告する
 		}
 		args := []string{"-G"}
 		if arg != "" {
@@ -130,7 +82,7 @@ func (c *checker) localPath(p string) string {
 	return p
 }
 
-// 8. hosts の設定漏れ。ブラウザなどが名前解決に使う hosts ファイルを確認する
+// 6. hosts の設定漏れ。ブラウザなどが名前解決に使う hosts ファイルを確認する
 func (c *checker) hosts() Result {
 	const title = "hosts の設定漏れ"
 	var ts []string

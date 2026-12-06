@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -22,9 +21,7 @@ type Runner interface {
 
 // RunOptions は外部コマンドの実行方法。
 type RunOptions struct {
-	Env         []string // 追加する環境変数（KEY=VALUE）
-	Interactive bool     // 端末の stdin と stderr をつなぐ（MFA の入力など）
-	Combined    bool     // stderr も出力に含める（ssh -V など）
+	Combined bool // stderr も出力に含める（ssh -V など）
 }
 
 // ExecRunner は os/exec で実際に実行する Runner。ゼロ値は stdout だけを返す。
@@ -32,24 +29,10 @@ type ExecRunner struct{ Opts RunOptions }
 
 func (r ExecRunner) Output(ctx context.Context, name string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
-	if len(r.Opts.Env) > 0 {
-		cmd.Env = append(os.Environ(), r.Opts.Env...)
-	}
-	var errBuf bytes.Buffer
-	if r.Opts.Interactive {
-		// 端末にも出しつつ、エラー表示用に stderr を手元にも残す。
-		// cmd.Stderr を設定すると ExitError.Stderr が埋まらないため。
-		cmd.Stdin, cmd.Stderr = os.Stdin, io.MultiWriter(os.Stderr, &errBuf)
-	}
 	if r.Opts.Combined {
 		return cmd.CombinedOutput()
 	}
-	out, err := cmd.Output()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) && len(ee.Stderr) == 0 {
-		ee.Stderr = errBuf.Bytes()
-	}
-	return out, err
+	return cmd.Output()
 }
 
 // ErrText は外部コマンドのエラーを表示用の文字列にする。stderr が取れていればその中身を返す。
@@ -98,11 +81,6 @@ func (h *Host) Runner(o RunOptions) Runner {
 // SSHBinary は ssh の設定値から、実行する ssh のパスを決める。
 func (h *Host) SSHBinary(setting string) (string, error) {
 	return h.binary("ssh", setting)
-}
-
-// AWSBinary は aws の設定値から、実行する aws のパスを決める。
-func (h *Host) AWSBinary(setting string) (string, error) {
-	return h.binary("aws", setting)
 }
 
 // binary は auto なら <kind> を、<kind> か <kind>.exe の名前指定ならその名前を PATH から探す。

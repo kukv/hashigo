@@ -68,8 +68,6 @@ environments:
   prod:
     protected: true
     ssh_config: /x/config
-    aws:
-      profile: prod
     hosts:
       bastion: { host: prod-bastion.example.com, user: ec2-user }
     tunnels:
@@ -79,7 +77,7 @@ environments:
           - 25432:prod-db.internal:5432
 `)
 	prod := cfg.Envs["prod"]
-	if prod == nil || !prod.Protected || prod.Settings.SSHConfig != "/x/config" || prod.Settings.Profile != "prod" {
+	if prod == nil || !prod.Protected || prod.Settings.SSHConfig != "/x/config" {
 		t.Fatalf("prod = %+v", prod)
 	}
 	if db := prod.Tunnels["db"]; db.ID() != "prod.db" || db.Env != "prod" {
@@ -87,68 +85,6 @@ environments:
 	}
 	if prod.Hosts["bastion"].ID() != "prod.bastion" {
 		t.Errorf("host ID = %q", prod.Hosts["bastion"].ID())
-	}
-}
-
-func TestLoadAWSForms(t *testing.T) {
-	cfg := mustLoad(t, `
-defaults:
-  aws: aws.exe
-environments:
-  stg:
-    tunnels:
-      db:
-        type: ecs
-        profile: stg
-        region: ap-northeast-1
-        cluster: c
-        service: s
-        container: app
-        forwards: ["35432:db:5432"]
-`)
-	if cfg.Defaults.AWS != "aws.exe" {
-		t.Errorf("defaults.aws = %q", cfg.Defaults.AWS)
-	}
-	db := cfg.Envs["stg"].Tunnels["db"]
-	if db.Type != "ecs" || db.Settings.Profile != "stg" || db.Settings.Region != "ap-northeast-1" {
-		t.Errorf("db = %+v", db)
-	}
-
-	_, ps := loadString(t, `
-environments:
-  stg:
-    profile: a
-    aws: { profile: b }
-`)
-	wantProblem(t, ps, "profile と aws.profile は同時に書けません")
-}
-
-func TestLoadSSM(t *testing.T) {
-	cfg := mustLoad(t, `
-environments:
-  stg:
-    aws: { profile: stg-admin }
-    tunnels:
-      db:
-        type: ssm
-        region: ap-northeast-1
-        target: i-0123456789abcdef0
-        forwards: ["15433:db.example.internal:5432"]
-      tagged:
-        type: ssm
-        target_tag: { Name: stg-bastion, Env: stg }
-        forwards: ["15434:db.example.internal:5432"]
-`)
-	db := cfg.Envs["stg"].Tunnels["db"]
-	if db.Type != "ssm" || !db.UsesAWS() || db.Target != "i-0123456789abcdef0" || db.TargetTag != nil || db.Settings.Region != "ap-northeast-1" {
-		t.Errorf("db = %+v", db)
-	}
-	if eff := cfg.Effective(db); eff.Profile != "stg-admin" {
-		t.Errorf("環境の aws.profile を継承する: %+v", eff)
-	}
-	tagged := cfg.Envs["stg"].Tunnels["tagged"]
-	if tagged.Target != "" || tagged.TargetTag["Name"] != "stg-bastion" || tagged.TargetTag["Env"] != "stg" {
-		t.Errorf("tagged = %+v", tagged)
 	}
 }
 
@@ -172,7 +108,24 @@ func TestLoadProblems(t *testing.T) {
 	wantProblem(t, ps, "forwards の要素が空です")
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
+}
 
-	_, ps = loadString(t, "defaults:\n  profile: x\n")
-	wantProblem(t, ps, "defaults には profile / region を書けません")
+func TestLoadRemovedAWSKeys(t *testing.T) {
+	for _, y := range []string{
+		"tunnels:\n  t1: { host: x, cluster: c, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, service: s, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, container: a, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, target: i-0123456789abcdef0, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, target_tag: { Name: b }, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, profile: p, forwards: [\"15432:db:5432\"] }\n",
+		"tunnels:\n  t1: { host: x, region: r, forwards: [\"15432:db:5432\"] }\n",
+		"defaults:\n  aws: aws.exe\n",
+		"defaults:\n  aws_config: /tmp/c\n",
+		"environments:\n  stg:\n    aws: { profile: stg }\n",
+		"environments:\n  stg:\n    profile: stg\n",
+	} {
+		if _, ps := loadString(t, y); len(ps) == 0 {
+			t.Errorf("削除したキーがエラーにならない:\n%s", y)
+		}
+	}
 }

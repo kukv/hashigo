@@ -5,11 +5,7 @@ import (
 
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
-	"github.com/kukv/hashigo/internal/driver/awscli"
-	"github.com/kukv/hashigo/internal/driver/ecs"
 	"github.com/kukv/hashigo/internal/driver/ssh"
-	"github.com/kukv/hashigo/internal/driver/ssm"
-	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/supervisor"
 )
 
@@ -19,13 +15,9 @@ type builtUnit struct {
 	Env       string
 	Protected bool
 	Reconnect bool
-	Type      string   // ssh / ecs / ssm
-	Bin       string   // 実行するバイナリ
-	Config    string   // 実際に読む ssh / aws config のパス（表示用）
-	Profile   string   // ECS / SSM の AWS プロファイル
-	Region    string   // ECS / SSM のリージョン（空ならプロファイルの値）
-	AWSEnv    []string // ECS / SSM の aws に渡す環境変数
-	Ports     []int    // ローカルポート
+	Bin       string // 実行するバイナリ
+	Config    string // 実際に読む ssh config のパス（表示用）
+	Ports     []int  // ローカルポート
 	Driver    driver.Driver
 }
 
@@ -39,17 +31,11 @@ func (a *app) buildUnits(cfg *config.Config, tunnels []*config.Tunnel) ([]builtU
 	units := make([]builtUnit, 0, len(tunnels))
 	for _, t := range tunnels {
 		eff := cfg.Effective(t)
-		u := builtUnit{ID: t.ID(), Env: t.Env, Protected: eff.Protected, Reconnect: eff.Reconnect, Type: t.Type}
+		u := builtUnit{ID: t.ID(), Env: t.Env, Protected: eff.Protected, Reconnect: eff.Reconnect}
 		for _, f := range t.Forwards {
 			u.Ports = append(u.Ports, f.LocalPort)
 		}
-		var err error
-		if t.UsesAWS() {
-			err = b.aws(&u, t, eff)
-		} else {
-			err = b.ssh(&u, t, eff)
-		}
-		if err != nil {
+		if err := b.ssh(&u, t, eff); err != nil {
 			return nil, err
 		}
 		units = append(units, u)
@@ -83,40 +69,5 @@ func (b *builder) ssh(u *builtUnit, t *config.Tunnel, eff config.Effective) erro
 		Tunnel: t.ID(), Bin: bin, Route: route, Forwards: t.Forwards, Keepalive: eff.Keepalive, ConfigFile: arg,
 	})
 	u.Bin, u.Config, u.Driver = bin, display, d
-	return nil
-}
-
-// aws は ECS / SSM のトンネルを組み立てる。どちらも aws ssm start-session でつなぎ、--target だけが違う。
-func (b *builder) aws(u *builtUnit, t *config.Tunnel, eff config.Effective) error {
-	h := b.a.d.Host
-	bin, err := h.AWSBinary(eff.AWS)
-	if err != nil {
-		return fmt.Errorf("%s: %w", t.ID(), err)
-	}
-	env, display, err := h.AWSConfigFor(eff.AWSConfig)
-	if err != nil {
-		if eff.AWSConfig != "auto" {
-			return fmt.Errorf("%s: %w", t.ID(), err)
-		}
-		env, display = nil, "(不明)"
-	}
-	profile := awscli.ResolveProfile(eff.Profile, h.Getenv)
-	u.Bin, u.Config, u.Profile, u.Region, u.AWSEnv = bin, display, profile, eff.Region, env
-	run := h.Runner(platform.RunOptions{Env: env})
-	if t.Type == "ssm" {
-		u.Driver = ssm.New(ssm.Options{
-			Tunnel: t.ID(), Bin: bin, Run: run, Env: env,
-			Profile: profile, Region: eff.Region,
-			Target: t.Target, TargetTag: t.TargetTag,
-			Forwards: t.Forwards,
-		})
-		return nil
-	}
-	u.Driver = ecs.New(ecs.Options{
-		Tunnel: t.ID(), Bin: bin, Run: run, Env: env,
-		Profile: profile, Region: eff.Region,
-		Cluster: t.Cluster, Service: t.Service, Container: t.Container,
-		Forwards: t.Forwards,
-	})
 	return nil
 }

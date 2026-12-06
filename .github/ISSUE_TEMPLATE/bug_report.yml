@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **A security issue does not belong here.** A config value that makes hashigo pass
-        an extra option or command to `ssh` / `aws`, a forward that listens beyond
+        an extra option or command to `ssh`, a forward that listens beyond
         127.0.0.1 when it should not, a key or credential showing up in output — report it
         privately through the **Security** tab (*Report a vulnerability*); see
         [SECURITY.md](https://github.com/kukv/hashigo/blob/main/SECURITY.md).

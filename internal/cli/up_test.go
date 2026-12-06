@@ -2,13 +2,11 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net"
 	"os"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -167,103 +165,5 @@ func TestUpPortOwner(t *testing.T) {
 	}
 	if want := fmt.Sprintf("other.db（pid %d の up）", os.Getpid()); !strings.Contains(stderr.String(), want) {
 		t.Errorf("衝突相手を状態ファイルから特定する: %s", stderr.String())
-	}
-}
-
-func ecsUpYAML(p1, p2 int) string {
-	return fmt.Sprintf(`
-defaults:
-  aws: %q
-tunnels:
-  a: { type: ecs, cluster: c, service: s, container: app, profile: p1, forwards: ["%d:db:5432"] }
-  b: { type: ecs, cluster: c, service: s, container: app, profile: p1, forwards: ["%d:db:5432"] }
-groups:
-  both: [a, b]
-`, os.Args[0], p1, p2)
-}
-
-// ecsHost は aws の呼び出しを偽の応答にする Host。sts の呼び出しを「Interactive 引数...」の形で記録する。
-func ecsHost(t *testing.T, stsErr error) (*platform.Host, func() []string) {
-	h := testHost(t)
-	var mu sync.Mutex
-	var sts []string
-	h.RunWith = func(o platform.RunOptions) platform.Runner {
-		return funcRunner(func(_ string, args []string) ([]byte, error) {
-			switch args[1] {
-			case "get-caller-identity":
-				mu.Lock()
-				sts = append(sts, fmt.Sprintf("%v %s", o.Interactive, strings.Join(args, " ")))
-				mu.Unlock()
-				return []byte("{}"), stsErr
-			case "list-tasks":
-				return []byte("arn:aws:ecs:ap-northeast-1:1:task/c/t1\n"), nil
-			case "describe-tasks":
-				return []byte("t1-1\n"), nil
-			case "describe-instances":
-				return []byte("i-0bbb\ti-0aaa\n"), nil
-			}
-			return nil, fmt.Errorf("想定外の呼び出し: %v", args)
-		})
-	}
-	return h, func() []string {
-		mu.Lock()
-		defer mu.Unlock()
-		return append([]string(nil), sts...)
-	}
-}
-
-func TestUpECS(t *testing.T) {
-	p1, p2 := testutil.FreePort(t), testutil.FreePort(t)
-	h, sts := ecsHost(t, nil)
-	cancel, done, stderr := startUpHost(t, h, "", false, "up", "--config", writeConfig(t, ecsUpYAML(p1, p2)), "both")
-	testutil.WaitPort(t, p1, 5*time.Second)
-	testutil.WaitPort(t, p2, 5*time.Second)
-	cancel()
-	if code := waitCode(t, done); code != 0 {
-		t.Fatalf("code=%d %s", code, stderr.String())
-	}
-	got := sts()
-	if len(got) != 1 || got[0] != "true sts get-caller-identity --profile p1" {
-		t.Errorf("同じプロファイルの事前認証は1回だけ、端末につないで行う: %v", got)
-	}
-	if !strings.Contains(stderr.String(), "AWS の認証を確認しています（profile: p1）") {
-		t.Errorf("stderr = %s", stderr.String())
-	}
-}
-
-func TestUpECSPreauthFails(t *testing.T) {
-	h, _ := ecsHost(t, errors.New("MFA の入力に失敗しました"))
-	_, done, stderr := startUpHost(t, h, "", false, "up", "--config",
-		writeConfig(t, ecsUpYAML(testutil.FreePort(t), testutil.FreePort(t))), "both")
-	if code := waitCode(t, done); code != 1 {
-		t.Fatalf("code=%d", code)
-	}
-	if s := stderr.String(); !strings.Contains(s, "profile p1 の認証を確認できませんでした") || strings.Contains(s, "起動しました") {
-		t.Errorf("事前認証に失敗したら何も起動しない: %s", s)
-	}
-}
-
-func TestUpSSM(t *testing.T) {
-	p1, p2 := testutil.FreePort(t), testutil.FreePort(t)
-	h, sts := ecsHost(t, nil)
-	yaml := fmt.Sprintf(`
-defaults:
-  aws: %q
-tunnels:
-  a: { type: ssm, target: i-0123abcd, profile: p1, region: ap-northeast-1, forwards: ["%d:db:5432"] }
-  b: { type: ssm, target_tag: { Name: bastion }, profile: p1, region: ap-northeast-1, forwards: ["%d:db:5432"] }
-groups:
-  both: [a, b]
-`, os.Args[0], p1, p2)
-	cancel, done, stderr := startUpHost(t, h, "", false, "up", "--config", writeConfig(t, yaml), "both")
-	testutil.WaitPort(t, p1, 5*time.Second)
-	testutil.WaitPort(t, p2, 5*time.Second)
-	cancel()
-	if code := waitCode(t, done); code != 0 {
-		t.Fatalf("code=%d %s", code, stderr.String())
-	}
-	got := sts()
-	if len(got) != 1 || got[0] != "true sts get-caller-identity --profile p1 --region ap-northeast-1" {
-		t.Errorf("SSM でも同じプロファイルの事前認証は1回だけ、端末につないで行う: %v", got)
 	}
 }

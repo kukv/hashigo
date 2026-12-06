@@ -45,76 +45,18 @@ tunnels:
 hosts:
   b: { user: u }
 `, "host がありません"},
-		{"ecs の必須項目", `
-tunnels:
-  t1: { type: ecs, cluster: c, service: s, forwards: ["15432:db:5432"] }
-`, "container がありません"},
-		{"ecs に host", `
-tunnels:
-  t1: { type: ecs, host: x, cluster: c, service: s, container: a, forwards: ["15432:db:5432"] }
-`, "type: ecs では host / via を書けません"},
-		{"ssh に profile", `
-tunnels:
-  t1: { host: x, profile: p, forwards: ["15432:db:5432"] }
-`, "profile は type: ecs / ssm でだけ使えます"},
-		{"ecs に keepalive", `
-tunnels:
-  t1: { type: ecs, cluster: c, service: s, container: a, keepalive: 10s, forwards: ["15432:db:5432"] }
-`, "keepalive は type: ssh でだけ使えます"},
 		{"不正な type", `
 tunnels:
   t1: { type: k8s, host: x, forwards: ["15432:db:5432"] }
-`, `type は ssh / ecs / ssm のいずれかです: "k8s"`},
-		{"ssm に target が無い", `
+`, `type は ssh だけです（ecs / ssm は廃止しました）: "k8s"`},
+		{"type: ecs は廃止", `
 tunnels:
-  t1: { type: ssm, forwards: ["15432:db:5432"] }
-`, "target か target_tag のどちらか一方を書きます"},
-		{"ssm に target と target_tag の両方", `
+  t1: { type: ecs, host: x, forwards: ["15432:db:5432"] }
+`, `type は ssh だけです（ecs / ssm は廃止しました）: "ecs"`},
+		{"type: ssm は廃止", `
 tunnels:
-  t1: { type: ssm, target: i-0123abcd, target_tag: { Name: b }, forwards: ["15432:db:5432"] }
-`, "target か target_tag のどちらか一方を書きます"},
-		{"ssm の target がインスタンス ID でない", `
-tunnels:
-  t1: { type: ssm, target: bastion, forwards: ["15432:db:5432"] }
-`, "target はインスタンス ID"},
-		{"ssm の target_tag が空", `
-tunnels:
-  t1: { type: ssm, target_tag: {}, forwards: ["15432:db:5432"] }
-`, "target_tag にタグがありません"},
-		{"ssm の target_tag の値が空", `
-tunnels:
-  t1: { type: ssm, target_tag: { Name: "" }, forwards: ["15432:db:5432"] }
-`, "target_tag のタグ名と値は空にできません"},
-		{"ssm の target_tag が文字列", `
-tunnels:
-  t1: { type: ssm, target_tag: bastion, forwards: ["15432:db:5432"] }
-`, "target_tag は {タグ名: 値} のマッピングで書きます"},
-		{"ssm に cluster", `
-tunnels:
-  t1: { type: ssm, target: i-0123abcd, cluster: c, forwards: ["15432:db:5432"] }
-`, "cluster は type: ecs でだけ使えます"},
-		{"ssm に via", `
-hosts:
-  b: { host: b }
-tunnels:
-  t1: { type: ssm, target: i-0123abcd, via: b, forwards: ["15432:db:5432"] }
-`, "type: ssm では host / via を書けません"},
-		{"ssm に ssh_config", `
-tunnels:
-  t1: { type: ssm, target: i-0123abcd, ssh_config: /x/config, forwards: ["15432:db:5432"] }
-`, "ssh_config は type: ssh でだけ使えます"},
-		{"ssm の bind", `
-tunnels:
-  t1: { type: ssm, target: i-0123abcd, forwards: [{ local: "0.0.0.0:15432", remote: "db:5432" }] }
-`, "type: ssm の forwards には待ち受けアドレスを書けません"},
-		{"ssh に target", `
-tunnels:
-  t1: { host: x, target: i-0123abcd, forwards: ["15432:db:5432"] }
-`, "target は type: ssm でだけ使えます"},
-		{"ecs に target_tag", `
-tunnels:
-  t1: { type: ecs, cluster: c, service: s, container: a, target_tag: { Name: b }, forwards: ["15432:db:5432"] }
-`, "target_tag は type: ssm でだけ使えます"},
+  t1: { type: ssm, host: x, forwards: ["15432:db:5432"] }
+`, `type は ssh だけです（ecs / ssm は廃止しました）: "ssm"`},
 		{"不正な keepalive", `
 defaults:
   keepalive: 500ms
@@ -151,18 +93,6 @@ environments:
 func TestValidateOK(t *testing.T) {
 	mustLoad(t, envYAML)
 	mustLoad(t, rootYAML)
-}
-
-func TestValidateECSBind(t *testing.T) {
-	_, ps := loadString(t, `
-tunnels:
-  task:
-    type: ecs
-    cluster: c
-    service: s
-    container: app
-    forwards:
-      - { local: "0.0.0.0:35432", remote: "db:5432" }
-`)
-	wantProblem(t, ps, "type: ecs の forwards には待ち受けアドレスを書けません")
+	mustLoad(t, "tunnels:\n  t1: { type: ssh, host: x, forwards: [\"15432:db:5432\"] }\n")
+	mustLoad(t, "tunnels:\n  t1: { host: x, forwards: [\"15432:db:5432\"] }\n")
 }

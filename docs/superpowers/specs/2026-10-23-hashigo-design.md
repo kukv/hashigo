@@ -9,6 +9,8 @@
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 YAML に定義した複数のポートフォワードを、1コマンドで起動・停止・監視できる CLI `hashigo` を作る。踏み台を経由する多段 SSH、ECS への SSM ポートフォワード、WSL から Windows の `ssh.exe` / `aws.exe` を使う構成に対応する。
 
 - SSH を自前実装せず、`ssh` / `ssh.exe`、`aws` / `aws.exe` を子プロセスとして起動・監視するラッパーにする
@@ -20,6 +22,8 @@ YAML に定義した複数のポートフォワードを、1コマンドで起�
 ## 2. 全体構成
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 4層に分ける。
 
@@ -38,6 +42,8 @@ config ──▶ driver ──▶ supervisor ──▶ 子プロセス (ssh / aw
 ライブラリ: CLI は `github.com/spf13/cobra`、YAML は `github.com/goccy/go-yaml`（エラーの行と列を出せる）、OS 固有の処理は `golang.org/x/sys`。
 
 ### パッケージ構成
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 ```
 cmd/hashigo/            main
@@ -71,6 +77,8 @@ internal/testutil/      偽 ssh / aws、Docker E2E のヘルパー
 ### 3.2 書式
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 環境が1つならトップレベルに直接書く。
 
@@ -170,6 +178,8 @@ environments:
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 | キー | 置ける場所 | 内容 |
 |---|---|---|
 | `include` | トップレベル | 読み込むファイルの一覧。読み込んだファイルからの相対パス |
@@ -202,6 +212,8 @@ environments:
 
 ### 3.4 forwards
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 - 短縮記法: `ローカルポート:宛先ホスト:宛先ポート`（例: `15432:db.internal:5432`）
 - 詳細記法: `{ local: 15432 | "127.0.0.1:15432", remote: "db.internal:5432" }`
 - 待ち受けアドレスの既定は `127.0.0.1`
@@ -220,6 +232,8 @@ environments:
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 - YAML の構文エラー（`ファイル:行:列`）
 - 未知のキー（strict decode）
 - 存在しない参照（`via`、`host` に書いた hosts 名、グループのメンバー、引数）
@@ -235,6 +249,8 @@ environments:
 ## 4. ドライバ
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 ```go
 type Listen struct{ Addr string; Port int }
@@ -280,6 +296,8 @@ type Driver interface {
 
 ### 4.2 ECS ドライバ
 
+> 2026-12-07: この節は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 ECS のコンテナには sshd が無いため、SSM Session Manager（ECS Exec）のポートフォワードを使う。構成は「ローカル → ECS タスク → 宛先」の1段で完結し、SSH との多段の組み合わせは扱わない。
 
 - `Prepare`:
@@ -311,6 +329,8 @@ ECS のコンテナには sshd が無いため、SSM Session Manager（ECS Exec�
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 `Prepare` が返した ProcessSpec の1つ1つを「スロット」として監視する。SSH は1トンネル1スロット、ECS は forward ごとに1スロット。relay モードでは socat の補助スロットが加わる（6.4）。
 
 あるスロットが終了したときは、そのスロットだけを張り直す。張り直すときは `Prepare` を呼び直し、同じ位置の Spec を使う。ECS の片方のポートがアイドルタイムアウトで切れても、もう片方は止まらない。
@@ -332,6 +352,8 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 - **MVP での動き**: 再接続とヘルスチェックは安定化フェーズで入れる。MVP では、プロセスが終了したらそのスロットを failed にし、他のスロットは動かし続ける。停止の指示が無いまま全スロットが終了したら、`up` は終了コード 1 で終わる
 
 ### 5.3 起動前のチェック
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 1. 検証（3.6）
 2. 対象に protected の環境が含まれていれば、`prod は protected です。起動しますか? [y/N]` と確認する。`--yes` で省略できる。TTY が無く `--yes` も無ければエラーにする
@@ -364,6 +386,8 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 
 > 2026-12-06: この節の WSL 関連の記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。残る挙動は同文書の「残るものの挙動」を参照。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 - `ssh: auto` → WSL なら `ssh.exe`、それ以外は `ssh`。`wsl.mode: native` なら WSL でも `ssh`
 - `aws: auto` → 同じ考え方で `aws.exe` / `aws`
 - 探すのは `exec.LookPath` で、シェルの alias は見ない。`ssh.exe` が PATH に無ければ `/mnt/c/Windows/System32/OpenSSH/ssh.exe` を使う
@@ -371,6 +395,8 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 ### 6.3 config の参照先
 
 > 2026-12-06: この節の WSL 関連の記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。残る挙動は同文書の「残るものの挙動」を参照。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 `auto` は実行バイナリと同じ側の config を使う。
 
@@ -451,6 +477,8 @@ WSL 側のプロセスを止めても、Windows 側の `ssh.exe` が残る前提
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 プロセス管理は `proc_unix.go` / `proc_windows.go` に分け、`start`、`stop`、`isAlive(pid, startedAt)` の3つの操作だけを OS ごとに実装する。
 
 | 項目 | Linux / WSL / macOS | Windows ネイティブ（安定化） |
@@ -471,6 +499,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 
 > 2026-12-06: この表の relay と WSL のモードに関する記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
+> 2026-12-07: この表の ECS / aws と事前認証に関する記述は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。`cmd` は ssh のコマンド、実行バイナリ、実際に読む ssh config のパスだけを表示する。
+
 | コマンド | 内容 | フェーズ |
 |---|---|---|
 | `hashigo up <対象...> [--yes]` | 対象は1つ以上必須。5章の流れで起動し、フォアグラウンドで動かす。Ctrl-C で全停止 | MVP（安定化で再接続・ヘルスチェック・状態ファイル・ECS・relay・事前認証を追加） |
@@ -483,6 +513,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 ### doctor の確認項目
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 結果は `✓` / `⚠` / `✗` で表示する。1つでも `✗` があれば終了コードは 1。該当しない項目は「対象外」と表示する。
 
@@ -500,9 +532,13 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 
 > 2026-12-06: [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で 8 項目に整理した（1 実行環境、2 ssh、3 aws と session-manager-plugin、4 AWS の認証、5 ローカルポートの衝突、6 ssh / aws の config、7 鍵ファイル、8 hosts の設定漏れ）。コードのコメントの番号はこちらに従う。
 
+> 2026-12-07: [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で 6 項目に整理した（1 実行環境、2 ssh、3 ローカルポートの衝突、4 ssh の config、5 鍵ファイル、6 hosts の設定漏れ）。コードのコメントの番号はこちらに従う。
+
 ## 10. テスト
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 1. **単体テスト**
    - config: `testdata/*.yaml` を正規化した結果とエラーメッセージを golden ファイルと比較する（循環、衝突、include などを含む）
@@ -539,6 +575,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 
 ### 安定化: 放置しても使い続けられる状態にする
 
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
 - 再接続（指数バックオフ）、ヘルスチェック、状態ファイル
 - `status` と `doctor`（hosts の設定漏れ警告を含む）
 - relay モード（socat の自動管理、LAN 公開の警告）と ssh.exe / aws.exe の後始末
@@ -557,6 +595,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 ## 12. 未確認事項
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 実装中に確かめ、結果に応じてこの設計を直す。
 
@@ -593,6 +633,8 @@ MVP の実機受け入れ（プラン Task 14 Step 5）は未実施（2026-10-23
 ## 13. 計画書との対応表
 
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
+> 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 | 計画書の項目 | 本書 | フェーズ |
 |---|---|---|
