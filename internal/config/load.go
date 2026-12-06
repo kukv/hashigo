@@ -95,10 +95,7 @@ func (l *loader) merge(file string, r *rawFile) {
 		} else {
 			l.hasDefaults = true
 			l.cfg.defaultsSrc = src
-			l.cfg.Defaults = l.settings(src, *r.Defaults)
-			if r.Defaults.Profile != "" || r.Defaults.Region != "" {
-				l.problemf(src, "defaults には profile / region を書けません。aws.profile / aws.region を使います")
-			}
+			l.cfg.Defaults = Settings(*r.Defaults)
 		}
 	}
 	root := l.cfg.Envs[""]
@@ -117,7 +114,7 @@ func (l *loader) merge(file string, r *rawFile) {
 		env := &Env{
 			Name:      name,
 			Protected: e.Protected,
-			Settings:  l.settings(src, e.SettingsYAML),
+			Settings:  Settings(e.SettingsYAML),
 			Hosts:     map[string]*Host{},
 			Tunnels:   map[string]*Tunnel{},
 			Src:       src,
@@ -140,39 +137,6 @@ func (l *loader) merge(file string, r *rawFile) {
 	}
 }
 
-func (l *loader) settings(src Source, r SettingsYAML) Settings {
-	s := Settings{
-		SSH:       r.SSH,
-		SSHConfig: r.SSHConfig,
-		AWSConfig: r.AWSConfig,
-		Keepalive: r.Keepalive,
-		Reconnect: r.Reconnect,
-		Profile:   r.Profile,
-		Region:    r.Region,
-	}
-	if a := r.AWS; a != nil {
-		if a.Err != nil {
-			l.problemf(src.child("aws"), "%v", a.Err)
-		}
-		s.AWS = a.Path
-		if a.Profile != "" {
-			if s.Profile != "" {
-				l.problemf(src.child("aws"), "profile と aws.profile は同時に書けません")
-			} else {
-				s.Profile = a.Profile
-			}
-		}
-		if a.Region != "" {
-			if s.Region != "" {
-				l.problemf(src.child("aws"), "region と aws.region は同時に書けません")
-			} else {
-				s.Region = a.Region
-			}
-		}
-	}
-	return s
-}
-
 func (l *loader) addHost(env *Env, name string, r rawHost, src Source) {
 	if old, ok := env.Hosts[name]; ok {
 		l.problemf(src, "ホスト %q は %s でも定義されています", name, old.Src.File)
@@ -189,17 +153,12 @@ func (l *loader) addTunnel(env *Env, name string, r rawTunnel, src Source) {
 	t := &Tunnel{
 		Name: name, Env: env.Name, Type: r.Type,
 		Host: r.Host, Via: r.Via,
-		Cluster: r.Cluster, Service: r.Service, Container: r.Container,
-		Target: r.Target, TargetTag: r.TargetTag.Tags,
 		Hostname: r.Hostname,
-		Settings: l.settings(src, r.SettingsYAML),
+		Settings: Settings(r.SettingsYAML),
 		Src:      src,
 	}
 	if t.Type == "" {
 		t.Type = "ssh"
-	}
-	if r.TargetTag.Err != nil {
-		l.problemf(src.child("target_tag"), "%v", r.TargetTag.Err)
 	}
 	if len(r.Forwards) == 0 {
 		l.problemf(src, "forwards がありません")

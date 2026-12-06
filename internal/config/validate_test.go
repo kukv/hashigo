@@ -51,11 +51,11 @@ tunnels:
 `, `type は ssh だけです（ecs / ssm は廃止しました）: "k8s"`},
 		{"type: ecs は廃止", `
 tunnels:
-  t1: { type: ecs, cluster: c, service: s, container: a, forwards: ["15432:db:5432"] }
+  t1: { type: ecs, host: x, forwards: ["15432:db:5432"] }
 `, `type は ssh だけです（ecs / ssm は廃止しました）: "ecs"`},
 		{"type: ssm は廃止", `
 tunnels:
-  t1: { type: ssm, target: i-0123456789abcdef0, forwards: ["15432:db:5432"] }
+  t1: { type: ssm, host: x, forwards: ["15432:db:5432"] }
 `, `type は ssh だけです（ecs / ssm は廃止しました）: "ssm"`},
 		{"不正な keepalive", `
 defaults:
