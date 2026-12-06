@@ -203,8 +203,9 @@ actually read, key files and missing hosts entries (for tunnels with `hostname`)
 
 | Phase | Contents |
 |---|---|
-| MVP | `validate`, `cmd`, foreground `up`, environments and `include`, `ssh` |
-| Stabilization (current) | Reconnect with backoff, health checks, `status`, `doctor`, ECS / EC2 (SSM) forwards, `ssh_config` / `aws_config` switching, Windows native, simpler WSL support (the relay mode and driving Windows binaries from WSL were removed) |
+| MVP | `validate`, `cmd`, foreground `up`, environments and `include`, WSL `ssh.exe` (mirrored) |
+| Stabilization (current) | Reconnect with backoff, health checks, `status`, `doctor`, ECS / EC2 (SSM) forwards, WSL relay mode, `ssh_config` / `aws_config` switching, Windows native |
+| WSL simplification | Removed the relay mode and driving Windows binaries from WSL; WSL runs as the Linux build |
 | Extensions | `up -d` / `down` / `logs`, `-R` and `-D` forwards, shell completion |
 
 The details are in the

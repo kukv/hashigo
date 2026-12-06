@@ -166,8 +166,9 @@ hashigo version
 
 | フェーズ | 内容 |
 |---|---|
-| MVP | `validate`、`cmd`、フォアグラウンドの `up`、environments と `include`、`ssh` |
-| 安定化（現在） | 指数バックオフでの再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、`ssh_config` / `aws_config` の切り替え、Windows ネイティブ、WSL 対応の簡素化（relay と Windows バイナリの操作を廃止） |
+| MVP | `validate`、`cmd`、フォアグラウンドの `up`、environments と `include`、WSL の `ssh.exe`（mirrored） |
+| 安定化（現在） | 指数バックオフでの再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、WSL の relay モード、`ssh_config` / `aws_config` の切り替え、Windows ネイティブ |
+| WSL 対応の簡素化 | relay と、WSL から Windows バイナリを操作する仕組みを廃止。WSL は Linux 版として動く |
 | 拡張 | `up -d` / `down` / `logs`、`-R` と `-D` のフォワード、シェル補完 |
 
 詳しくは [設計書](docs/superpowers/specs/2026-10-23-hashigo-design.md) を参照してください。
