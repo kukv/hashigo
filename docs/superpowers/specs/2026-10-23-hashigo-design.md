@@ -362,7 +362,7 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 
 ### 6.2 バイナリの選択
 
-> 2026-12-06: この節は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+> 2026-12-06: この節の WSL 関連の記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。残る挙動は同文書の「残るものの挙動」を参照。
 
 - `ssh: auto` → WSL なら `ssh.exe`、それ以外は `ssh`。`wsl.mode: native` なら WSL でも `ssh`
 - `aws: auto` → 同じ考え方で `aws.exe` / `aws`
@@ -370,7 +370,7 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 
 ### 6.3 config の参照先
 
-> 2026-12-06: この節は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+> 2026-12-06: この節の WSL 関連の記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。残る挙動は同文書の「残るものの挙動」を参照。
 
 `auto` は実行バイナリと同じ側の config を使う。
 
@@ -469,6 +469,8 @@ WSL 側のプロセスを止めても、Windows 側の `ssh.exe` が残る前提
 
 cobra で作る。全コマンド共通のフラグは `--config <path>` だけ。
 
+> 2026-12-06: この表の relay と WSL のモードに関する記述は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
+
 | コマンド | 内容 | フェーズ |
 |---|---|---|
 | `hashigo up <対象...> [--yes]` | 対象は1つ以上必須。5章の流れで起動し、フォアグラウンドで動かす。Ctrl-C で全停止 | MVP（安定化で再接続・ヘルスチェック・状態ファイル・ECS・relay・事前認証を追加） |
@@ -495,6 +497,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 9. hosts の設定漏れ: `hostname` を書いたトンネルについて、hosts ファイルに `127.0.0.1 <hostname>` があるか確認する。WSL では Windows 側（`C:\Windows\System32\drivers\etc\hosts`）と WSL 側（`/etc/hosts`）の両方を確認し、どちらに無いかを表示する
 10. relay で動いている場合の LAN 公開（待ち受けアドレスの確認）
 11. ECS × relay の組み合わせ（12章の未確認事項4の結果に従う）
+
+> 2026-12-06: [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で 8 項目に整理した（1 実行環境、2 ssh、3 aws と session-manager-plugin、4 AWS の認証、5 ローカルポートの衝突、6 ssh / aws の config、7 鍵ファイル、8 hosts の設定漏れ）。コードのコメントの番号はこちらに従う。
 
 ## 10. テスト
 
