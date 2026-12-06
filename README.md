@@ -10,23 +10,25 @@ bastions and AWS SSM.
 hashigo (梯子, "ladder") climbs bastion after bastion for you. It does not implement SSH
 itself: it runs your `ssh` as a child process with the right `-J` and `-L` options, so
 `~/.ssh/config`, `ProxyJump`, `ssh-agent` and your keys keep working as they are. On
-WSL it runs Windows' `ssh.exe`, so the keys and the config stay on the Windows side and
-survive rebuilding the WSL distribution.
+WSL it runs as the Linux build. To use the keys on the Windows side or the AWS SSO cache
+there, run `hashigo.exe` from WSL.
 
 > **Status: stabilization.** Reconnecting, health checks, `status`, `doctor`, ECS / EC2 (SSM)
-> forwards, the WSL relay mode and native Windows are supported. The manual acceptance
+> forwards and native Windows are supported. The manual acceptance
 > steps for real machines are in [docs/acceptance.md](docs/acceptance.md).
 
 ## Requirements
 
-- OpenSSH: `ssh` on Linux and macOS, `ssh.exe` (Windows OpenSSH) on Windows and WSL
+- OpenSSH: `ssh` (on Windows, the Windows OpenSSH `ssh.exe`)
 - Keys that work without a prompt — an agent or an unencrypted key. hashigo runs `ssh`
   with `BatchMode=yes`, so it cannot answer a passphrase or host key prompt. Connect once
   with plain `ssh <host>` to record the host key first.
-- On WSL: mirrored networking (`networkingMode=mirrored` in `%UserProfile%\.wslconfig`) is
-  recommended. With NAT, hashigo uses the relay mode, which needs `socat` on the WSL side.
-  `wsl.mode: native` uses the Linux `ssh` instead.
-- For ECS / SSM tunnels: `aws` (`aws.exe` on WSL) and `session-manager-plugin`. ECS needs a
+- On WSL: hashigo runs as the Linux build and uses the Linux `ssh` and `aws`. To use the
+  keys on the Windows side or the AWS SSO cache there, run `hashigo.exe` from WSL through
+  interop (`hashigo.exe up <target>`). The Linux `hashigo` does not hand work over to
+  `hashigo.exe`. Even with NAT networking, Windows apps reach the ports the Linux build
+  listens on at `127.0.0.1` through WSL's `localhostForwarding` (on by default).
+- For ECS / SSM tunnels: `aws` and `session-manager-plugin`. ECS needs a
   service with ECS Exec enabled; SSM needs an EC2 instance that runs the SSM agent and is
   reachable through Session Manager.
 
@@ -71,8 +73,6 @@ hashigo reads the first file it finds:
 2. `hashigo.yaml` in the current directory
 3. `$XDG_CONFIG_HOME/hashigo/config.yaml`, or `~/.config/hashigo/config.yaml` when that
    is unset (on Windows, `%USERPROFILE%\.config\hashigo\config.yaml`)
-4. On WSL only: `.config/hashigo/config.yaml` under your Windows home, so WSL and
-   Windows can share one file
 
 ```yaml
 hosts:
@@ -117,8 +117,7 @@ groups:
 | Key | Where | Meaning |
 |---|---|---|
 | `include` | top level | Other files to merge, relative to the including file |
-| `defaults` | top level | `ssh` (`auto` / `ssh` / `ssh.exe` / a path), `ssh_config` and `aws_config` (`auto` / `windows` / `wsl` / a path), `aws`, `keepalive` (default `30s`), `reconnect` (default `true`); inherited by the levels below |
-| `wsl.mode` | top level | `auto` (default), `mirrored`, `relay`, `native` |
+| `defaults` | top level | `ssh` (`auto` / `ssh` / `ssh.exe` / a path), `ssh_config` and `aws_config` (`auto` / a path), `aws` (`auto` / `aws` / `aws.exe` / a path), `keepalive` (default `30s`), `reconnect` (default `true`); inherited by the levels below |
 | `hosts.<name>` | top level, environment | `host` (required), `user`, `via` |
 | `tunnels.<name>` | top level, environment | ssh: `via` or `host` (one of them), `forwards`, `hostname`, `keepalive`, `ssh`, `ssh_config`. ECS: `type: ecs`, `cluster`, `service`, `container`, `forwards`, `profile`, `region`, `aws`, `aws_config`. SSM: `type: ssm`, `target` or `target_tag` (one of them), `forwards`, `profile`, `region`, `aws`, `aws_config` |
 | `groups.<name>` | top level | A list of `env.name`, environment names or top-level tunnel names |
@@ -159,8 +158,7 @@ environments:
         forwards: ["15433:db.example.internal:5432"]
 ```
 
-ECS and SSM forwards always listen on `127.0.0.1` and do not work in the WSL relay mode;
-enable mirrored networking instead.
+ECS and SSM forwards always listen on `127.0.0.1`.
 
 Forwards listen on `127.0.0.1` unless you give an address. `hashigo validate` reports
 every problem with `file:line:col`: unknown keys, missing references, `via` cycles, and
@@ -192,21 +190,21 @@ it reconnects after 1s, 2s, 4s … up to 60s (not at all with `reconnect: false`
 seconds it checks that the local ports accept connections and reports `unhealthy` when they
 do not. Failures that a retry cannot fix, such as an expired SSO session, stop the tunnel
 with a hint like `aws sso login`. Ctrl-C, SIGTERM or closing the terminal stops every
-process it started; on WSL it also cleans up `ssh.exe` / `aws.exe` left on the Windows side.
+process it started.
 
 `status` shows the state of each tunnel, its reconnect count and its last error, from the
 state files that `up` writes (`~/.local/state/hashigo/run/`, `%LOCALAPPDATA%\hashigo\run\`
-on Windows) and a TCP check. `doctor` checks the WSL networking mode, whether ssh, aws,
-session-manager-plugin and socat are available, AWS authentication, port conflicts, the
-config files actually read, key files, missing hosts entries (for tunnels with
-`hostname`) and LAN exposure in the relay mode.
+on Windows) and a TCP check. State files are kept per OS, so `hashigo status` on WSL and
+`hashigo.exe status` do not see each other's `up`. `doctor` checks whether ssh, aws and
+session-manager-plugin are available, AWS authentication, port conflicts, the config files
+actually read, key files and missing hosts entries (for tunnels with `hostname`).
 
 ## Roadmap
 
 | Phase | Contents |
 |---|---|
-| MVP | `validate`, `cmd`, foreground `up`, environments and `include`, WSL `ssh.exe` (mirrored) |
-| Stabilization (current) | Reconnect with backoff, health checks, `status`, `doctor`, ECS / EC2 (SSM) forwards, WSL relay mode, `ssh_config` / `aws_config` switching, Windows native |
+| MVP | `validate`, `cmd`, foreground `up`, environments and `include`, `ssh` |
+| Stabilization (current) | Reconnect with backoff, health checks, `status`, `doctor`, ECS / EC2 (SSM) forwards, `ssh_config` / `aws_config` switching, Windows native, simpler WSL support (the relay mode and driving Windows binaries from WSL were removed) |
 | Extensions | `up -d` / `down` / `logs`, `-R` and `-D` forwards, shell completion |
 
 The details are in the
