@@ -12,8 +12,8 @@ CI must pass.
 
 <!-- The exact commands you ran and what they printed. `make check` is the minimum.
      If you touched `up`, the supervisor, the ssh driver or process handling, also run
-     `make e2e` (needs Docker). For a WSL-specific change, say how you ran it on WSL and
-     which networking mode (mirrored / NAT) you used. "I tested it" is not enough on its own.
+     `make e2e` (needs Docker). For a WSL-specific change, say how you ran it on WSL
+     (the Linux build or `hashigo.exe`). "I tested it" is not enough on its own.
      Replace real host names and IP addresses with placeholders. -->
 
 ## Scope

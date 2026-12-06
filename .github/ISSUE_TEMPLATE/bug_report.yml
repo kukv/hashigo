@@ -29,8 +29,8 @@ body:
         - Linux
         - macOS
         - Windows
-        - WSL (mirrored networking)
-        - WSL (NAT networking)
+        - WSL (Linux build)
+        - WSL (hashigo.exe from WSL)
     validations:
       required: true
   - type: input
@@ -39,8 +39,8 @@ body:
       label: ssh
       description: |
         Which ssh hashigo ran (the `ssh=` line of `hashigo cmd`) and what `ssh -V` prints
-        for it. On WSL this is usually `ssh.exe`.
-      placeholder: /mnt/c/Windows/System32/OpenSSH/ssh.exe, OpenSSH_for_Windows_9.5p2
+        for it.
+      placeholder: /usr/bin/ssh, OpenSSH_9.6p1
     validations:
       required: true
   - type: textarea

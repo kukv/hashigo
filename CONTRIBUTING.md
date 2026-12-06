@@ -4,7 +4,7 @@ Thanks for taking the time to improve hashigo.
 
 ## Getting started
 
-hashigo is a single Go binary for Linux, macOS and Windows, used mostly from WSL. You
+hashigo is a single Go binary for Linux, macOS and Windows. You
 need:
 
 - the Go version in `go.mod`
@@ -57,13 +57,10 @@ rather than working around it.
 
 ## Checking a change on WSL
 
-CI runs the tests on Linux, macOS and Windows and the E2E with Linux `ssh`, but it
-cannot run `ssh.exe` through WSL interop. For a change that affects WSL — binary
-selection, path conversion, networking mode, stopping `ssh.exe` — run it on WSL and say
-in the pull request which networking mode (mirrored / NAT) you used and what you saw:
-
-- `hashigo cmd <target>` shows the `ssh.exe` it picked and the `ssh_config` it reads;
-- after `hashigo up` and Ctrl-C, no `ssh.exe` is left (`tasklist.exe | grep ssh`).
+WSL runs the Linux build like any other Linux, so CI covers it. CI cannot run
+`hashigo.exe` through WSL interop. For a change you want checked there, follow
+[docs/acceptance.md](docs/acceptance.md): chapter 1 (the Linux build on WSL) and
+chapter 5 (`hashigo.exe` from WSL), and say in the pull request what you saw.
 
 ## Pull requests
 
