@@ -18,10 +18,10 @@ func writeFile(t *testing.T, dir, name, content string) string {
 }
 
 // loadString は YAML 文字列を一時ファイルに書いて Load する。
-func loadString(t *testing.T, yaml, goos string) (*Config, Problems) {
+func loadString(t *testing.T, yaml string) (*Config, Problems) {
 	t.Helper()
 	p := writeFile(t, t.TempDir(), "hashigo.yaml", yaml)
-	cfg, err := Load(p, goos)
+	cfg, err := Load(p)
 	if err == nil {
 		return cfg, nil
 	}
@@ -34,7 +34,7 @@ func loadString(t *testing.T, yaml, goos string) (*Config, Problems) {
 
 func mustLoad(t *testing.T, yaml string) *Config {
 	t.Helper()
-	cfg, ps := loadString(t, yaml, "linux")
+	cfg, ps := loadString(t, yaml)
 	if ps != nil {
 		t.Fatalf("想定外の問題:\n%s", ps.Error())
 	}

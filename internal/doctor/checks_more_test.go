@@ -71,25 +71,6 @@ func TestIdentityFiles(t *testing.T) {
 	}
 }
 
-func TestIdentityFilesWindowsSide(t *testing.T) {
-	cfg := loadConfig(t, "wsl:\n  mode: mirrored\ntunnels:\n  db: { host: ap, forwards: [\"15432:db:5432\"] }\n")
-	exe := "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"
-	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"},
-		map[string]string{"/mnt/c/Users/taro/.ssh/id_ed25519": "", "/mnt/c/keys/work": ""},
-		map[string]string{"ssh.exe": exe},
-		fakeRunner{
-			"cmd.exe /c echo %USERPROFILE%": "C:\\Users\\taro\r\n",
-			"wslpath -u C:\\Users\\taro":    "/mnt/c/Users/taro\n",
-			"wslpath -u C:\\keys\\work":     "/mnt/c/keys/work\n",
-			exe + " -V":                     "OpenSSH_for_Windows_9.5p1\r\n",
-			exe + " -G -- ap":               "identityfile ~/.ssh/id_ed25519\r\nidentityfile C:\\keys\\work\r\n",
-		})
-	r := find(t, runDoctor(h, cfg, nil, closed), "鍵ファイル（IdentityFile）")
-	if r.Level != OK || !hasLine(r, "/mnt/c/Users/taro/.ssh/id_ed25519") || !hasLine(r, "/mnt/c/keys/work") {
-		t.Errorf("ssh.exe は Windows 側のパスで確認する: %+v", r)
-	}
-}
-
 func TestHostsCheck(t *testing.T) {
 	cfg := loadConfig(t, "tunnels:\n  web: { host: app1, hostname: app.local, forwards: [\"18080:l:80\"] }\n")
 	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"},

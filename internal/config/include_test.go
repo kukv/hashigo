@@ -11,7 +11,7 @@ func loadFiles(t *testing.T, files map[string]string) (*Config, Problems) {
 	for name, content := range files {
 		writeFile(t, dir, name, content)
 	}
-	cfg, err := Load(dir+"/main.yaml", "linux")
+	cfg, err := Load(dir + "/main.yaml")
 	var ps Problems
 	if err != nil && !errors.As(err, &ps) {
 		t.Fatal(err)

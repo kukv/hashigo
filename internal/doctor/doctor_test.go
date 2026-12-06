@@ -65,7 +65,7 @@ func loadConfig(t *testing.T, yaml string) *config.Config {
 	if err := os.WriteFile(p, []byte(yaml), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := config.Load(p, "linux")
+	cfg, err := config.Load(p)
 	if err != nil {
 		t.Fatal(err)
 	}

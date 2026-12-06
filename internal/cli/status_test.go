@@ -29,7 +29,7 @@ environments:
 
 func loadCfg(t *testing.T, yaml string) *config.Config {
 	t.Helper()
-	cfg, err := config.Load(writeConfig(t, yaml), "linux")
+	cfg, err := config.Load(writeConfig(t, yaml))
 	if err != nil {
 		t.Fatal(err)
 	}

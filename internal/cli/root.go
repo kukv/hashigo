@@ -73,6 +73,6 @@ func (a *app) load(ctx context.Context) (*config.Config, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	cfg, err := config.Load(p, a.d.Host.GOOS)
+	cfg, err := config.Load(p)
 	return cfg, p, err
 }

@@ -20,8 +20,7 @@ type loader struct {
 }
 
 // Load は設定ファイルを読み込み、正規化して返す。問題があれば Problems を返す。
-// goos は現在は検証に使っていない（呼び出し側の互換のため残している）。
-func Load(path, goos string) (*Config, error) {
+func Load(path string) (*Config, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err

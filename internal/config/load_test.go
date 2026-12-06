@@ -119,7 +119,7 @@ environments:
   stg:
     profile: a
     aws: { profile: b }
-`, "linux")
+`)
 	wantProblem(t, ps, "profile と aws.profile は同時に書けません")
 }
 
@@ -153,33 +153,33 @@ environments:
 }
 
 func TestLoadProblems(t *testing.T) {
-	_, ps := loadString(t, "tunnels:\n  t1:\n    hots: x\n", "linux")
+	_, ps := loadString(t, "tunnels:\n  t1:\n    hots: x\n")
 	if len(ps) == 0 || !strings.Contains(ps[0].String(), "hashigo.yaml:3:") {
 		t.Fatalf("未知のキーは3行目を指す: %v", ps)
 	}
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n")
 	wantProblem(t, ps, "ローカルポート:宛先ホスト:宛先ポート")
 	wantProblem(t, ps, `未知のキー "extra"`)
 	if !strings.Contains(ps[0].String(), "hashigo.yaml:5:") {
 		t.Errorf("forwards の問題は該当行を指す: %s", ps[0].String())
 	}
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n")
 	wantProblem(t, ps, "forwards がありません")
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
 
-	_, ps = loadString(t, "defaults:\n  profile: x\n", "linux")
+	_, ps = loadString(t, "defaults:\n  profile: x\n")
 	wantProblem(t, ps, "defaults には profile / region を書けません")
 }
 
 // wsl セクションは廃止したので、未知のフィールドとして拒否される。
 func TestLoadRejectsWSL(t *testing.T) {
-	_, ps := loadString(t, "wsl:\n  mode: auto\n", "linux")
+	_, ps := loadString(t, "wsl:\n  mode: auto\n")
 	if len(ps) == 0 || !strings.Contains(ps[0].String(), "hashigo.yaml:1:") {
 		t.Errorf("メインの wsl: は 1 行目の問題になる: %v", ps)
 	}

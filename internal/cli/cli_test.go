@@ -222,15 +222,6 @@ func TestCmdSSM(t *testing.T) {
 	}
 }
 
-func TestCmdSSMOnWSLUsesAWSExe(t *testing.T) {
-	p := writeConfig(t, "wsl:\n  mode: mirrored\ntunnels:\n  db: { type: ssm, target: i-0abc, forwards: [\"15433:db:5432\"] }\n")
-	h := wslHost(t, map[string]string{"aws.exe": "/mnt/c/aws.exe"})
-	code, out, errOut := runWith(t, h, "cmd", "--config", p, "db")
-	if code != 0 || !strings.Contains(out, "# 実行環境: linux (WSL, mirrored)") || !strings.Contains(out, "\n/mnt/c/aws.exe ssm start-session --profile default --target i-0abc ") {
-		t.Fatalf("WSL では aws.exe を使う: code=%d out=%s stderr=%s", code, out, errOut)
-	}
-}
-
 func TestCmdSSHConfig(t *testing.T) {
 	p := writeConfig(t, "defaults:\n  ssh_config: /home/u/work/ssh_config\ntunnels:\n  t: { host: x, forwards: [\"1:a:1\"] }\n")
 	code, out, errOut := run(t, "cmd", "--config", p, "t")
@@ -239,8 +230,8 @@ func TestCmdSSHConfig(t *testing.T) {
 	}
 	p = writeConfig(t, "defaults:\n  ssh_config: wsl\ntunnels:\n  t: { host: x, forwards: [\"1:a:1\"] }\n")
 	code, _, errOut = run(t, "cmd", "--config", p, "t")
-	if code != 1 || !strings.Contains(errOut, "ssh_config: wsl は WSL でだけ使えます") {
-		t.Fatalf("WSL でなければ wsl はエラー: code=%d stderr=%s", code, errOut)
+	if code != 1 || !strings.Contains(errOut, "ssh_config: windows / wsl は廃止しました") {
+		t.Fatalf("wsl は廃止済みでエラー: code=%d stderr=%s", code, errOut)
 	}
 }
 
