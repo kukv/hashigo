@@ -19,7 +19,6 @@ import (
 
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
-	"github.com/kukv/hashigo/internal/driver/awscli"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 	"github.com/kukv/hashigo/internal/supervisor"
@@ -61,9 +60,6 @@ func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool)
 		return err
 	}
 	if err := checkPorts(tunnels, a.liveRuns()); err != nil {
-		return err
-	}
-	if err := a.preauth(ctx, built); err != nil {
 		return err
 	}
 	units := make([]supervisor.Unit, len(built))
@@ -157,36 +153,6 @@ func checkPorts(tunnels []*config.Tunnel, runs []state.Run) error {
 		return nil
 	}
 	return fmt.Errorf("ローカルポートが使用中のため起動しません:\n  %s", strings.Join(busy, "\n  "))
-}
-
-// preauth は、ECS / SSM トンネルが使うプロファイルごとに一度だけ sts get-caller-identity を実行する。
-// 端末をつなぐので、AssumeRole の MFA コードをここで入力できる。失敗したら起動しない。
-func (a *app) preauth(ctx context.Context, built []builtUnit) error {
-	seen := map[string]bool{}
-	for _, u := range built {
-		if u.Type != "ecs" && u.Type != "ssm" {
-			continue
-		}
-		key := strings.Join(append([]string{u.Bin, u.Profile, u.Region}, u.AWSEnv...), "\x00")
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		_, _ = fmt.Fprintf(a.d.Stderr, "AWS の認証を確認しています（profile: %s）\n", u.Profile)
-		args := []string{"sts", "get-caller-identity", "--profile", u.Profile}
-		if u.Region != "" {
-			args = append(args, "--region", u.Region)
-		}
-		r := a.d.Host.Runner(platform.RunOptions{Env: u.AWSEnv, Interactive: true})
-		if _, err := r.Output(ctx, u.Bin, args...); err != nil {
-			msg := platform.ErrText(err)
-			if awscli.IsAuthExpired(msg) {
-				return errors.New(awscli.LoginHint(u.Bin, u.Profile))
-			}
-			return fmt.Errorf("profile %s の認証を確認できませんでした: %s", u.Profile, msg)
-		}
-	}
-	return nil
 }
 
 // attachState は状態ファイルを用意する。started_at には、残骸の判定と同じ StartTime の値を書く（R6）。

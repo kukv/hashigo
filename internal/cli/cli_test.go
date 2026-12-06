@@ -29,11 +29,8 @@ func testHost(t testing.TB) *platform.Host {
 		},
 		ReadFile: func(string) ([]byte, error) { return nil, fs.ErrNotExist },
 		LookPath: func(name string) (string, error) {
-			switch name {
-			case "ssh":
+			if name == "ssh" {
 				return "/usr/bin/ssh", nil
-			case "aws":
-				return "/usr/bin/aws", nil
 			}
 			return "", exec.ErrNotFound
 		},
@@ -75,23 +72,6 @@ tunnels:
     keepalive: 45s
     forwards:
       - { local: "127.0.0.1:8080", remote: "localhost:80" }
-  task:
-    type: ecs
-    cluster: c
-    service: s
-    container: app
-    forwards: ["35432:db:5432"]
-  bastion-db:
-    type: ssm
-    region: ap-northeast-1
-    profile: stg-admin
-    target: i-0123456789abcdef0
-    forwards: ["15433:db.example.internal:5432"]
-  tagged-db:
-    type: ssm
-    profile: stg-admin
-    target_tag: { Name: stg-bastion }
-    forwards: ["15434:db.example.internal:5432"]
 `
 
 func TestValidateCmd(t *testing.T) {
@@ -140,62 +120,12 @@ func (m mapRunner) Output(_ context.Context, name string, args ...string) ([]byt
 	return []byte(out), nil
 }
 
-// funcRunner は呼び出しを関数で受ける Runner。
-type funcRunner func(name string, args []string) ([]byte, error)
-
-func (f funcRunner) Output(_ context.Context, name string, args ...string) ([]byte, error) {
-	return f(name, args)
-}
-
 func runWith(t *testing.T, h *platform.Host, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	d := Deps{Host: h, Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut, IsTTY: func() bool { return false }}
 	code := Run(context.Background(), d, args)
 	return code, out.String(), errOut.String()
-}
-
-func TestCmdECS(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("パス区切りが異なるため Unix 系でのみ確認する")
-	}
-	p := writeConfig(t, cmdYAML)
-	code, out, errOut := run(t, "cmd", "--config", p, "task")
-	if code != 0 {
-		t.Fatalf("code=%d stderr=%s", code, errOut)
-	}
-	want := `# 実行環境: linux
-# task  aws=/usr/bin/aws  aws_config=/home/u/.aws/config  profile=default
-# <task-id> と <runtime-id> は、接続のたびに次のコマンドで解決します
-/usr/bin/aws ecs list-tasks --cluster c --service-name s --desired-status RUNNING --query 'taskArns[0]' --output text --profile default
-/usr/bin/aws ecs describe-tasks --cluster c --tasks '<task-arn>' --query 'tasks[0].containers[?name=='\''app'\''].runtimeId | [0]' --output text --profile default
-/usr/bin/aws ssm start-session --profile default --target 'ecs:c_<task-id>_<runtime-id>' --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters host=db,portNumber=5432,localPortNumber=35432
-`
-	if out != want {
-		t.Errorf("cmd の出力 =\n%s\nwant\n%s", out, want)
-	}
-}
-
-func TestCmdSSM(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("パス区切りが異なるため Unix 系でのみ確認する")
-	}
-	p := writeConfig(t, cmdYAML)
-	code, out, errOut := run(t, "cmd", "--config", p, "bastion-db", "tagged-db")
-	if code != 0 {
-		t.Fatalf("code=%d stderr=%s", code, errOut)
-	}
-	want := `# 実行環境: linux
-# bastion-db  aws=/usr/bin/aws  aws_config=/home/u/.aws/config  profile=stg-admin
-/usr/bin/aws ssm start-session --profile stg-admin --region ap-northeast-1 --target i-0123456789abcdef0 --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters '{"host":["db.example.internal"],"portNumber":["5432"],"localPortNumber":["15433"]}'
-# tagged-db  aws=/usr/bin/aws  aws_config=/home/u/.aws/config  profile=stg-admin
-# <instance-id> は、接続のたびに次のコマンドで解決します（複数あれば ID の順で先頭を使います）
-/usr/bin/aws ec2 describe-instances --filters '[{"Name":"tag:Name","Values":["stg-bastion"]},{"Name":"instance-state-name","Values":["running"]}]' --query 'Reservations[].Instances[].InstanceId' --output text --profile stg-admin
-/usr/bin/aws ssm start-session --profile stg-admin --target '<instance-id>' --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters '{"host":["db.example.internal"],"portNumber":["5432"],"localPortNumber":["15434"]}'
-`
-	if out != want {
-		t.Errorf("cmd の出力 =\n%s\nwant\n%s", out, want)
-	}
 }
 
 func TestCmdSSHConfig(t *testing.T) {

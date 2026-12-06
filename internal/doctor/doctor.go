@@ -62,12 +62,10 @@ func Run(ctx context.Context, e Env) []Result {
 	return []Result{
 		c.platform(),      // 1
 		c.ssh(),           // 2
-		c.aws(),           // 3
-		c.profiles(),      // 4
-		c.ports(),         // 5
-		c.configPaths(),   // 6
-		c.identityFiles(), // 7
-		c.hosts(),         // 8
+		c.ports(),         // 3
+		c.configPaths(),   // 4
+		c.identityFiles(), // 5
+		c.hosts(),         // 6
 	}
 }
 
@@ -101,17 +99,6 @@ func (c *checker) tunnels(typ string) []*config.Tunnel {
 	var out []*config.Tunnel
 	for _, t := range c.e.Tunnels {
 		if t.Type == typ {
-			out = append(out, t)
-		}
-	}
-	return out
-}
-
-// awsTunnels は aws CLI でつなぐトンネル（ecs / ssm）を返す。
-func (c *checker) awsTunnels() []*config.Tunnel {
-	var out []*config.Tunnel
-	for _, t := range c.e.Tunnels {
-		if t.UsesAWS() {
 			out = append(out, t)
 		}
 	}

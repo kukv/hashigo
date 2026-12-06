@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-const ecsYAML = "tunnels:\n  task: { type: ecs, cluster: c, service: s, container: app, profile: stg, forwards: [\"35432:db:5432\"] }\n"
-
 func TestAllItems(t *testing.T) {
 	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{
 		"/usr/bin/ssh -V":       "OpenSSH_9\n",
@@ -14,8 +12,7 @@ func TestAllItems(t *testing.T) {
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
 	want := []string{
-		"実行環境", "ssh", "aws と session-manager-plugin", "AWS の認証",
-		"ローカルポートの衝突", "ssh / aws の config", "鍵ファイル（IdentityFile）", "hosts の設定漏れ",
+		"実行環境", "ssh", "ローカルポートの衝突", "ssh の config", "鍵ファイル（IdentityFile）", "hosts の設定漏れ",
 	}
 	if len(rs) != len(want) {
 		t.Fatalf("項目の数 = %d", len(rs))
@@ -24,32 +21,6 @@ func TestAllItems(t *testing.T) {
 		if rs[i].Title != w {
 			t.Errorf("%d 番目 = %q, want %q", i+1, rs[i].Title, w)
 		}
-	}
-}
-
-func TestProfiles(t *testing.T) {
-	cases := []struct {
-		name  string
-		out   string
-		level Level
-		line  string
-	}{
-		{"認証済み", `{"Account":"1"}`, OK, "stg: 認証済み"},
-		{"MFA", "ERR:Enter MFA code for arn:aws:iam::1:mfa/u: EOF", Warn, "要認証（MFA）"},
-		{"期限切れ", "ERR:The SSO session associated with this profile has expired", Fail, "/usr/bin/aws sso login --profile stg"},
-		{"その他", "ERR:could not connect", Fail, "stg: could not connect"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			h := newHost(nil, map[string]string{"aws": "/usr/bin/aws"}, fakeRunner{
-				"/usr/bin/aws sts get-caller-identity --profile stg": c.out,
-				"/usr/bin/aws --version":                             "aws-cli/2\n",
-			})
-			r := find(t, runDoctor(h, loadConfig(t, ecsYAML), nil, closed), "AWS の認証")
-			if r.Level != c.level || !hasLine(r, c.line) {
-				t.Errorf("AWS の認証 = %+v", r)
-			}
-		})
 	}
 }
 

@@ -37,37 +37,7 @@ func (c *checker) ssh() Result {
 	return r
 }
 
-// 3. aws バイナリの場所とバージョン、session-manager-plugin の有無（ECS / SSM トンネルがある場合）
-func (c *checker) aws() Result {
-	const title = "aws と session-manager-plugin"
-	ts := c.awsTunnels()
-	if len(ts) == 0 {
-		return na(title)
-	}
-	r := ok(title)
-	seen := map[string]bool{}
-	for _, t := range ts {
-		bin, err := c.e.Host.AWSBinary(c.e.Config.Effective(t).AWS)
-		if err != nil {
-			r.line(Fail, "%s: %v", t.ID(), err)
-			continue
-		}
-		if seen[bin] {
-			continue
-		}
-		seen[bin] = true
-		l, s := c.version(bin, "--version")
-		r.line(l, "%s", s)
-		if p, err := c.e.Host.LookPath("session-manager-plugin"); err != nil {
-			r.line(Fail, "session-manager-plugin が見つかりません（%s 用）。AWS のドキュメントに従って入れてください", bin)
-		} else {
-			r.line(OK, "session-manager-plugin: %s", p)
-		}
-	}
-	return r
-}
-
-// 5. ローカルポートの衝突（TCP 接続と状態ファイルで確認）
+// 3. ローカルポートの衝突（TCP 接続と状態ファイルで確認）
 func (c *checker) ports() Result {
 	r := ok("ローカルポートの衝突")
 	for _, t := range c.e.Tunnels {
@@ -89,9 +59,9 @@ func (c *checker) ports() Result {
 	return r
 }
 
-// 6. 実際に読む ssh / aws config のパス
+// 4. 実際に読む ssh config のパス
 func (c *checker) configPaths() Result {
-	const title = "ssh / aws の config"
+	const title = "ssh の config"
 	if len(c.e.Tunnels) == 0 {
 		return na(title)
 	}
@@ -100,19 +70,6 @@ func (c *checker) configPaths() Result {
 	seen := map[string]bool{}
 	for _, t := range c.e.Tunnels {
 		eff := c.e.Config.Effective(t)
-		if t.UsesAWS() {
-			bin, err := h.AWSBinary(eff.AWS)
-			if err != nil || seen["aws\x00"+bin+"\x00"+eff.AWSConfig] {
-				continue // バイナリが無いことは 3 で報告する
-			}
-			seen["aws\x00"+bin+"\x00"+eff.AWSConfig] = true
-			if _, display, err := h.AWSConfigFor(eff.AWSConfig); err != nil {
-				r.line(Fail, "aws (%s, aws_config: %s): %v", bin, eff.AWSConfig, err)
-			} else {
-				r.line(OK, "aws (%s, aws_config: %s): %s", bin, eff.AWSConfig, display)
-			}
-			continue
-		}
 		bin, err := h.SSHBinary(eff.SSH)
 		if err != nil || seen["ssh\x00"+bin+"\x00"+eff.SSHConfig] {
 			continue // バイナリが無いことは 2 で報告する

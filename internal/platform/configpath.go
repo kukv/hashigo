@@ -11,16 +11,3 @@ func (h *Host) SSHConfigFor(setting string) (arg, display string, err error) {
 	}
 	return setting, setting, nil
 }
-
-// AWSConfigFor は aws_config の設定値から、aws に渡す環境変数と表示用のパスを返す。
-// auto は AWS_CONFIG_FILE か ~/.aws/config を使い、それ以外はそのパスを AWS_CONFIG_FILE に渡す。
-func (h *Host) AWSConfigFor(setting string) (env []string, display string, err error) {
-	if setting == "" || setting == "auto" {
-		if p := h.Getenv("AWS_CONFIG_FILE"); p != "" {
-			return nil, p, nil
-		}
-		home, err := h.HomeDir()
-		return nil, filepath.Join(home, ".aws", "config"), err
-	}
-	return []string{"AWS_CONFIG_FILE=" + setting}, setting, nil
-}
