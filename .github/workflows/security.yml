@@ -2,7 +2,7 @@ name: security
 
 # 全リポ共通のセキュリティ検査(言語非依存)。
 # - hidden-content: 人のレビューで見えない内容の検知(kukv/hidden-content-scan)
-# - secrets:        gitleaks による全履歴のシークレット検知(検知したら PR にメンション付きでコメント)
+# - secrets:        gitleaks による全履歴のシークレット検知
 # - sca:            依存ライブラリの既知脆弱性検知
 # - workflow-audit: zizmor によるワークフロー自体の静的解析
 # - actionlint:     ワークフロー構文と埋め込みシェルの検査
@@ -64,51 +64,6 @@ jobs:
             --env GIT_CONFIG_VALUE_0=/repo \
             "ghcr.io/gitleaks/gitleaks:${GITLEAKS_VERSION}" \
             git /repo --redact --verbose --exit-code 1
-
-  # 検知時に PR へメンション付きでコメントする。書き込み権限を検査ジョブから
-  # 切り離すため別ジョブにしている
-  secrets-comment:
-    needs: [secrets]
-    # fork PR は GITHUB_TOKEN が read-only に降格されコメントできないため、
-    # 同一リポの PR のみ対象にする(検知自体は secrets ジョブの失敗で担保される)
-    if: >-
-      always() && needs.secrets.result == 'failure'
-      && github.event_name == 'pull_request'
-      && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      pull-requests: write
-
-    steps:
-      - name: comment on pull request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
-          OWNER_MENTION: "@kukv"
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          mentions="$OWNER_MENTION"
-          # bot が作成した PR と、作成者がメンション先と同一の場合は重複させない
-          if [ "$PR_AUTHOR_TYPE" != "Bot" ] && [ "@$PR_AUTHOR" != "$OWNER_MENTION" ]; then
-            mentions="$mentions @$PR_AUTHOR"
-          fi
-
-          {
-            echo "$mentions"
-            echo
-            echo "**gitleaks がシークレットを検知しました。**"
-            echo
-            echo "実行ログ: $RUN_URL"
-            echo
-            echo "- 実際のシークレットだった場合は、まず該当クレデンシャルを失効・ローテーションしてください(履歴からの削除だけでは漏洩は止まりません)"
-            echo "- 誤検知の場合は \`.gitleaksignore\` に fingerprint を追加してください"
-          } > "${RUNNER_TEMP}/gitleaks-comment.md"
-
-          gh pr comment "$PR_NUMBER" --body-file "${RUNNER_TEMP}/gitleaks-comment.md"
 
   sca:
     runs-on: ubuntu-latest
