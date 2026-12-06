@@ -50,7 +50,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      checks: write
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,19 +66,18 @@ jobs:
       - name: Test
         shell: bash
         run: gotestsum --format testdox --junitfile test-report.xml -- -race -coverprofile=coverage.out -covermode=atomic ./...
-      # 書き込めない GITHUB_TOKEN の PR（fork と Dependabot）では投稿が失敗して CI が赤くなるため、
-      # 同じリポジトリの PR だけで投稿する。チェックとカバレッジのコメントは PR に1つなので、
-      # 3つの OS が上書きし合わないよう ubuntu だけが投稿する。
+      # テスト結果はジョブのサマリーに、カバレッジは PR のコメントに出す。
+      # カバレッジのコメントは PR に1つなので、3つの OS が上書きし合わないよう ubuntu だけが出す。
       - name: Test Report
         uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
-        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request' }}
         with:
           name: Test Report
           path: test-report.xml
           reporter: java-junit
       - name: Report coverage
         uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
-        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request' }}
 
   # Docker で bastion → mid → ap → db を立て、本物の ssh で2段・3段のフォワード、
   # ap の再起動後の再接続、status、Ctrl-C 後の後始末を確かめる。
