@@ -11,7 +11,7 @@ import (
 func (a *app) cmdCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "cmd <対象...>",
-		Short: "生成される ssh / aws コマンドを表示する（接続はしない）",
+		Short: "生成される ssh コマンドを表示する（接続はしない）",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			cfg, _, err := a.load()
