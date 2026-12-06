@@ -17,15 +17,15 @@ addresses and user names with placeholders.
 
 ## What counts as a security issue
 
-hashigo runs `ssh` (and later `aws`) as child processes with arguments built from the
+hashigo runs `ssh` as a child process with arguments built from the
 configuration, and opens local ports that reach into other networks. These count:
 
 - **Argument or command injection.** A configuration value that makes hashigo pass an
-  extra option, a `ProxyCommand` or any other command to `ssh` / `aws`, or run a program
+  extra option, a `ProxyCommand` or any other command to `ssh`, or run a program
   other than the one the configuration names.
 - **Listening wider than intended.** A forward that listens on an address other than the
   one configured (by default `127.0.0.1`), so the port becomes reachable from the LAN.
-- **Secrets leaking.** Private keys, passphrases, AWS credentials or SSO tokens appearing
+- **Secrets leaking.** Private keys or passphrases appearing
   in hashigo's output or in any file hashigo writes.
 - **A released binary that is not what this repository builds.**
 

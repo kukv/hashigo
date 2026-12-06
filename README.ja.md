@@ -4,18 +4,17 @@
 
 [English](README.md)
 
-YAML に定義したポートフォワードを、多段の SSH 踏み台や AWS SSM を経由して、まとめて起動・停止・監視する CLI です。
+YAML に定義したポートフォワードを、多段の SSH 踏み台を経由して、まとめて起動・停止・監視する CLI です。
 
-hashigo（梯子）は、踏み台を一段ずつ登る作業を代わりに行います。SSH 自体は実装していません。手元の `ssh` を子プロセスとして起動し、`-J` と `-L` を組み立てて渡すだけです。そのため、`~/.ssh/config`、`ProxyJump`、`ssh-agent`、鍵はそのまま使えます。WSL では Linux 版として動きます。Windows 側の鍵や AWS の SSO キャッシュを使いたいときは、WSL から `hashigo.exe` を実行してください。
+hashigo（梯子）は、踏み台を一段ずつ登る作業を代わりに行います。SSH 自体は実装していません。手元の `ssh` を子プロセスとして起動し、`-J` と `-L` を組み立てて渡すだけです。そのため、`~/.ssh/config`、`ProxyJump`、`ssh-agent`、鍵はそのまま使えます。WSL では Linux 版として動きます。Windows 側の鍵を使いたいときは、WSL から `hashigo.exe` を実行してください。
 
-> **状態: 安定化。** 再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、Windows ネイティブに対応しています。実機での確認の手順は [docs/acceptance.md](docs/acceptance.md) にあります。
+> **状態: 安定化。** 再接続、ヘルスチェック、`status`、`doctor`、Windows ネイティブに対応しています。実機での確認の手順は [docs/acceptance.md](docs/acceptance.md) にあります。
 
 ## 必要なもの
 
 - OpenSSH: `ssh`（Windows では Windows 版 OpenSSH の `ssh.exe`）
 - 対話なしで使える鍵（ssh-agent か、パスフレーズのない鍵）。hashigo は `ssh` を `BatchMode=yes` で動かすため、パスフレーズやホスト鍵の確認には答えられません。最初に一度、`ssh <host>` を手で実行してホスト鍵を登録しておいてください。
-- WSL では hashigo は Linux 版として動き、Linux の `ssh` と `aws` を使います。Windows 側の鍵や AWS の SSO キャッシュを使いたいときは、WSL から interop で `hashigo.exe`（`hashigo.exe up <対象>`）を実行します。Linux 版の `hashigo` が `hashigo.exe` に処理を任せることはありません。NAT ネットワークでも、WSL の `localhostForwarding`（既定で有効）により、Windows のアプリは Linux 版が `127.0.0.1` で待ち受けるポートに届きます。
-- ECS / SSM のトンネルには `aws` と `session-manager-plugin` が必要です。ECS では ECS Exec が有効なサービス、SSM では SSM エージェントが動いていて Session Manager でつなげる EC2 インスタンスが要ります。
+- WSL では hashigo は Linux 版として動き、Linux の `ssh` を使います。Windows 側の鍵を使いたいときは、WSL から interop で `hashigo.exe`（`hashigo.exe up <対象>`）を実行します。Linux 版の `hashigo` が `hashigo.exe` に処理を任せることはありません。NAT ネットワークでも、WSL の `localhostForwarding`（既定で有効）により、Windows のアプリは Linux 版が `127.0.0.1` で待ち受けるポートに届きます。
 
 ## インストール
 
@@ -98,44 +97,11 @@ groups:
 | キー | 置ける場所 | 内容 |
 |---|---|---|
 | `include` | トップレベル | 一緒に読み込むファイル。読み込んだファイルからの相対パス |
-| `defaults` | トップレベル | `ssh`（`auto` / `ssh` / `ssh.exe` / パス）、`ssh_config` と `aws_config`（`auto` / パス）、`aws`（`auto` / `aws` / `aws.exe` / パス）、`keepalive`（既定 `30s`）、`reconnect`（既定 `true`）。下の階層に継承する |
+| `defaults` | トップレベル | `ssh`（`auto` / `ssh` / `ssh.exe` / パス）、`ssh_config`（`auto` / パス）、`keepalive`（既定 `30s`）、`reconnect`（既定 `true`）。下の階層に継承する |
 | `hosts.<名前>` | トップレベル、環境 | `host`（必須）、`user`、`via` |
-| `tunnels.<名前>` | トップレベル、環境 | ssh: `via` か `host`（どちらか一方）、`forwards`、`hostname`、`keepalive`、`ssh`、`ssh_config`。ECS: `type: ecs`、`cluster`、`service`、`container`、`forwards`、`profile`、`region`、`aws`、`aws_config`。SSM: `type: ssm`、`target` か `target_tag`（どちらか一方）、`forwards`、`profile`、`region`、`aws`、`aws_config` |
+| `tunnels.<名前>` | トップレベル、環境 | `via` か `host`（どちらか一方）、`forwards`、`hostname`、`keepalive`、`ssh`、`ssh_config`、`type`（`ssh` だけ。省略できる） |
 | `groups.<名前>` | トップレベル | `環境.名前`、環境名、トップレベルのトンネル名の一覧 |
 | `environments.<名前>` | トップレベル | `protected`、`hosts`、`tunnels`、その環境のトンネルに継承する設定 |
-
-ECS のトンネルは SSM Session Manager（ECS Exec）でつなぎます。タスク ID は接続のたびに引き直します。
-
-```yaml
-environments:
-  stg:
-    aws: { profile: stg }            # 環境内の ECS トンネルに継承する
-    tunnels:
-      db:
-        type: ecs
-        region: ap-northeast-1
-        cluster: stg-cluster
-        service: api
-        container: app
-        forwards: ["35432:stg-db.internal:5432"]
-```
-
-SSM のトンネルは、EC2 インスタンスを踏み台にして SSM Session Manager でつなぎます。踏み台に SSH 鍵を配る必要はありません。forwards の1行ごとに `aws ssm start-session`（`AWS-StartPortForwardingSessionToRemoteHost`）を1つ起動します。`target_tag` を書くと、接続のたびにタグで running のインスタンスを引いて ID を決めます（複数あれば ID の順で先頭を使います）。
-
-```yaml
-environments:
-  stg:
-    aws: { profile: stg-admin }
-    tunnels:
-      db:
-        type: ssm
-        region: ap-northeast-1
-        target: i-0123456789abcdef0          # インスタンス ID
-        # target_tag: { Name: stg-bastion }  # またはタグで引く
-        forwards: ["15433:db.example.internal:5432"]
-```
-
-ECS / SSM のフォワードは `127.0.0.1` で待ち受けます（待ち受けアドレスは書けません）。
 
 フォワードは、アドレスを指定しない限り `127.0.0.1` で待ち受けます。`hashigo validate` は、未知のキー、存在しない参照、`via` の循環、環境をまたいだローカルポートの重複などを、`ファイル:行:列` 付きですべて報告します。
 
@@ -145,7 +111,7 @@ ECS / SSM のフォワードは `127.0.0.1` で待ち受けます（待ち受け
 
 ```sh
 hashigo validate                 # 設定を検証する
-hashigo cmd prod-db              # 実行する ssh / aws コマンドを表示する
+hashigo cmd prod-db              # 実行する ssh コマンドを表示する
 hashigo up prod-db               # トンネルを起動する。Ctrl-C で全部止まる
 hashigo up dev                   # 環境内の全トンネル
 hashigo up dev prod              # 複数をまとめて
@@ -158,9 +124,9 @@ hashigo version
 
 対象は `環境.名前` → 環境名 → グループ名 → トップレベルのトンネル名 の順に照合します。どのコマンドも `--config <path>` を受け付けます。
 
-`up` はフォアグラウンドで動きます。ローカルポートがすでに使われていると起動せず、使っている相手（別の `hashigo up` か、hashigo 外のプロセスか）を表示します。トンネルが切れたら、1s → 2s → 4s … 最大 60s の間隔で張り直します（`reconnect: false` なら張り直しません）。10 秒ごとにローカルポートへの接続を確かめ、つながらなければ `unhealthy` と表示します。SSO の期限切れのように張り直しても直らない失敗は、`aws sso login` などの案内を出して止めます。Ctrl-C、SIGTERM、端末を閉じることのどれでも、起動したプロセスをすべて止めます。
+`up` はフォアグラウンドで動きます。ローカルポートがすでに使われていると起動せず、使っている相手（別の `hashigo up` か、hashigo 外のプロセスか）を表示します。トンネルが切れたら、1s → 2s → 4s … 最大 60s の間隔で張り直します（`reconnect: false` なら張り直しません）。10 秒ごとにローカルポートへの接続を確かめ、つながらなければ `unhealthy` と表示します。Ctrl-C、SIGTERM、端末を閉じることのどれでも、起動したプロセスをすべて止めます。
 
-`status` は、`up` が書く状態ファイル（`~/.local/state/hashigo/run/`、Windows は `%LOCALAPPDATA%\hashigo\run\`）と TCP 接続で、トンネルごとの状態、再接続の回数、最後のエラーを表示します。状態ファイルは OS ごとに別々なので、WSL の `hashigo status` と `hashigo.exe status` は互いの `up` を表示しません。`doctor` は、ssh / aws / session-manager-plugin の有無、AWS の認証、ポートの衝突、実際に読む config、鍵ファイル、hosts の設定漏れ（`hostname` を書いたトンネル）を確かめます。
+`status` は、`up` が書く状態ファイル（`~/.local/state/hashigo/run/`、Windows は `%LOCALAPPDATA%\hashigo\run\`）と TCP 接続で、トンネルごとの状態、再接続の回数、最後のエラーを表示します。状態ファイルは OS ごとに別々なので、WSL の `hashigo status` と `hashigo.exe status` は互いの `up` を表示しません。`doctor` は、ssh の有無、ポートの衝突、実際に読む config、鍵ファイル、hosts の設定漏れ（`hostname` を書いたトンネル）を確かめます。
 
 ## ロードマップ
 
@@ -169,6 +135,7 @@ hashigo version
 | MVP | `validate`、`cmd`、フォアグラウンドの `up`、environments と `include`、WSL の `ssh.exe`（mirrored） |
 | 安定化（現在） | 指数バックオフでの再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、WSL の relay モード、`ssh_config` / `aws_config` の切り替え、Windows ネイティブ |
 | WSL 対応の簡素化 | relay と、WSL から Windows バイナリを操作する仕組みを廃止。WSL は Linux 版として動く |
+| AWS の廃止 | ECS / EC2（SSM）のフォワードと、`aws` / `aws_config` などの設定を廃止。SSH のトンネルだけを扱う |
 | 拡張 | `up -d` / `down` / `logs`、`-R` と `-D` のフォワード、シェル補完 |
 
 詳しくは [設計書](docs/superpowers/specs/2026-10-23-hashigo-design.md) を参照してください。
