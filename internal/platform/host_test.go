@@ -52,7 +52,6 @@ func newHost(env map[string]string, files map[string]string, paths map[string]st
 }
 
 func TestSSHBinary(t *testing.T) {
-	wslEnv := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
 	paths := map[string]string{"ssh": "/usr/bin/ssh", "ssh.exe": "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"}
 
 	cases := []struct {
@@ -65,7 +64,6 @@ func TestSSHBinary(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "auto", paths: paths, setting: "auto", want: "/usr/bin/ssh"},
-		{name: "WSL 環境変数があっても ssh", env: wslEnv, paths: paths, setting: "auto", want: "/usr/bin/ssh"},
 		{name: "ssh.exe の名前指定", paths: paths, setting: "ssh.exe", want: "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"},
 		{name: "パスの指定", files: map[string]string{"/opt/ssh": ""}, setting: "/opt/ssh", want: "/opt/ssh"},
 		{name: "存在しないパス", setting: "/nope/ssh", wantErr: true},
@@ -93,7 +91,6 @@ func TestDetect(t *testing.T) {
 }
 
 func TestAWSBinary(t *testing.T) {
-	wslEnv := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
 	paths := map[string]string{"aws": "/usr/bin/aws", "aws.exe": "/mnt/c/Program Files/Amazon/AWSCLIV2/aws.exe"}
 	cases := []struct {
 		name    string
@@ -105,7 +102,6 @@ func TestAWSBinary(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "auto", paths: paths, setting: "auto", want: "/usr/bin/aws"},
-		{name: "WSL 環境変数があっても aws", env: wslEnv, paths: paths, setting: "", want: "/usr/bin/aws"},
 		{name: "aws.exe の名前指定", paths: paths, setting: "aws.exe", want: "/mnt/c/Program Files/Amazon/AWSCLIV2/aws.exe"},
 		{name: "パスの指定", files: map[string]string{"/opt/aws": ""}, setting: "/opt/aws", want: "/opt/aws"},
 		{name: "存在しないパス", setting: "/nope/aws", wantErr: true},

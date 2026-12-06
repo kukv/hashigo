@@ -64,10 +64,10 @@ func TestConfigFile(t *testing.T) {
 		Route:      config.Route{Dest: "admin@ap", Jumps: []string{"bastion"}},
 		Forwards:   []config.Forward{{Bind: "127.0.0.1", LocalPort: 15432, RemoteHost: "db", RemotePort: 5432}},
 		Keepalive:  30 * time.Second,
-		ConfigFile: `\\wsl.localhost\Ubuntu\home\u\.ssh\config`,
+		ConfigFile: "/x/ssh_config",
 	})
 	got := strings.Join(d.Preview()[0].Args, " ")
-	if !strings.Contains(got, `-o BatchMode=yes -F \\wsl.localhost\Ubuntu\home\u\.ssh\config -J bastion -L 127.0.0.1:15432:db:5432`) {
+	if !strings.Contains(got, `-o BatchMode=yes -F /x/ssh_config -J bastion -L 127.0.0.1:15432:db:5432`) {
 		t.Errorf("-F は BatchMode の直後、-J の前: %s", got)
 	}
 }

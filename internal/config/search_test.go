@@ -3,7 +3,6 @@ package config
 import (
 	"io/fs"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/kukv/hashigo/internal/platform"
@@ -31,8 +30,6 @@ func searchHost(env map[string]string, exists ...string) *platform.Host {
 func TestFind(t *testing.T) {
 	home := filepath.Join("/home/u", ".config", "hashigo", "config.yaml")
 	xdg := filepath.Join("/xdg", "hashigo", "config.yaml")
-	win := "/mnt/c/Users/taro/.config/hashigo/config.yaml"
-	wsl := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
 
 	cases := []struct {
 		name     string
@@ -57,9 +54,5 @@ func TestFind(t *testing.T) {
 
 	if _, err := Find("/nope.yaml", searchHost(nil)); err == nil {
 		t.Error("--config のファイルが無ければエラー")
-	}
-	_, err := Find("", searchHost(wsl, win))
-	if err == nil || strings.Contains(err.Error(), win) {
-		t.Errorf("WSL 環境変数があっても Windows ホームは探さない: %v", err)
 	}
 }

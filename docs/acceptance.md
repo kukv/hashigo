@@ -46,7 +46,7 @@
 |---|---|---|---|
 | 4-1 | `ssh_config` にパスを書いて `hashigo cmd` と `up` を実行する | `cmd` に `-F <パス>` が出て、`up` がつながる | |
 | 4-2 | `aws_config` にパスを書いて ECS トンネルを `up` する | `AWS_CONFIG_FILE=<パス>` のプロファイルで接続できる | |
-| 4-3 | `ssh_config: windows`、`aws_config: wsl` を書いて `validate` する（全 OS） | 「windows / wsl は廃止しました。auto かパスで指定してください」のエラーになる。`wsl:` セクションを書いた場合も、未知のキーとしてエラーになる | |
+| 4-3 | `wsl:` セクションを書いて `validate` する | 未知のキーとしてエラーになる | |
 | 4-4 | `hashigo doctor` を実行する | 「ssh / aws の config」に、実際に読むパスが出る。「鍵ファイル（IdentityFile）」に実在する鍵が出る | |
 
 ## 5. WSL から hashigo.exe
@@ -79,7 +79,6 @@ Windows 側の鍵や AWS の SSO キャッシュを使うときの手順です�
 | 7-2 | `up` を Ctrl-C で止める | `ssh.exe` が残らない | |
 | 7-3 | タスクマネージャーで `hashigo.exe` を強制終了する | Job Object により、`ssh.exe`（ProxyJump の子も含む）が残らない | |
 | 7-4 | `%LOCALAPPDATA%\hashigo\run\` を見る | `up` 中は `<pid>.json` があり、終了すると消える | |
-| 7-5 | `ssh_config: windows` を書いて `validate` する | 「windows / wsl は廃止しました。auto かパスで指定してください」のエラーになる | |
 
 ## 8. macOS
 

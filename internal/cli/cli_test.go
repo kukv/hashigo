@@ -204,11 +204,6 @@ func TestCmdSSHConfig(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "ssh_config=/home/u/work/ssh_config") || !strings.Contains(out, "-o BatchMode=yes -F /home/u/work/ssh_config -L") {
 		t.Fatalf("code=%d out=%s stderr=%s", code, out, errOut)
 	}
-	p = writeConfig(t, "defaults:\n  ssh_config: wsl\ntunnels:\n  t: { host: x, forwards: [\"1:a:1\"] }\n")
-	code, _, errOut = run(t, "cmd", "--config", p, "t")
-	if code != 1 || !strings.Contains(errOut, "ssh_config: windows / wsl は廃止しました") {
-		t.Fatalf("wsl は廃止済みでエラー: code=%d stderr=%s", code, errOut)
-	}
 }
 
 func TestShellJoin(t *testing.T) {

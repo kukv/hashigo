@@ -32,10 +32,10 @@ func (f fakeRunner) Output(_ context.Context, name string, args ...string) ([]by
 	return []byte(out), nil
 }
 
-func newHost(env, files, paths map[string]string, run fakeRunner) *platform.Host {
+func newHost(files, paths map[string]string, run fakeRunner) *platform.Host {
 	return &platform.Host{
 		GOOS:   "linux",
-		Getenv: func(k string) string { return env[k] },
+		Getenv: func(string) string { return "" },
 		ReadFile: func(p string) ([]byte, error) {
 			if s, ok := files[p]; ok {
 				return []byte(s), nil
@@ -119,7 +119,7 @@ func TestPrint(t *testing.T) {
 }
 
 func TestLinuxSSHOnly(t *testing.T) {
-	h := newHost(nil, nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{
+	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{
 		"/usr/bin/ssh -V": "OpenSSH_9.6p1, OpenSSL 3.0.13\n",
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
@@ -144,7 +144,7 @@ func TestLinuxSSHOnly(t *testing.T) {
 }
 
 func TestSSMTunnelChecks(t *testing.T) {
-	h := newHost(nil, nil, map[string]string{"aws": "/usr/bin/aws", "session-manager-plugin": "/usr/bin/session-manager-plugin"}, fakeRunner{
+	h := newHost(nil, map[string]string{"aws": "/usr/bin/aws", "session-manager-plugin": "/usr/bin/session-manager-plugin"}, fakeRunner{
 		"/usr/bin/aws --version": "aws-cli/2\n",
 		"/usr/bin/aws sts get-caller-identity --profile stg-admin --region ap-northeast-1": `{"Account":"1"}`,
 	})
@@ -165,7 +165,7 @@ func TestSSMTunnelChecks(t *testing.T) {
 }
 
 func TestPortsOwner(t *testing.T) {
-	h := newHost(nil, nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{"/usr/bin/ssh -V": "OpenSSH_9\n"})
+	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{"/usr/bin/ssh -V": "OpenSSH_9\n"})
 	cfg := loadConfig(t, "tunnels:\n  a: { host: x, forwards: [\"15432:db:5432\"] }\n  b: { host: y, forwards: [\"16379:r:6379\"] }\n")
 	runs := []state.Run{{PID: 7, Slots: []state.Slot{{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}}}}}
 	r := find(t, runDoctor(h, cfg, runs, func(string) bool { return true }), "ローカルポートの衝突")

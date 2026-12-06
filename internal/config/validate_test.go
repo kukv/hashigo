@@ -119,9 +119,6 @@ tunnels:
 defaults:
   keepalive: 500ms
 `, "keepalive は 30s のような 1 秒以上の時間で書きます"},
-		{"ssh_config: windows", "defaults:\n  ssh_config: windows\n", "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください"},
-		{"aws_config: wsl", "defaults:\n  aws_config: wsl\n", "aws_config: windows / wsl は廃止しました。auto かパスで指定してください"},
-		{"環境の ssh_config: wsl", "environments:\n  prod:\n    ssh_config: wsl\n", "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください"},
 		{"存在しないグループのメンバー", `
 groups:
   g: [x]

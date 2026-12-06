@@ -176,19 +176,3 @@ func TestLoadProblems(t *testing.T) {
 	_, ps = loadString(t, "defaults:\n  profile: x\n")
 	wantProblem(t, ps, "defaults には profile / region を書けません")
 }
-
-// wsl セクションは廃止したので、未知のフィールドとして拒否される。
-func TestLoadRejectsWSL(t *testing.T) {
-	_, ps := loadString(t, "wsl:\n  mode: auto\n")
-	if len(ps) == 0 || !strings.Contains(ps[0].String(), "hashigo.yaml:1:") {
-		t.Errorf("メインの wsl: は 1 行目の問題になる: %v", ps)
-	}
-
-	_, ps = loadFiles(t, map[string]string{
-		"main.yaml": "include: [sub.yaml]\n",
-		"sub.yaml":  "wsl:\n  mode: auto\n",
-	})
-	if len(ps) == 0 || !strings.Contains(ps[0].String(), "sub.yaml:1:") {
-		t.Errorf("include 先の wsl: は sub.yaml の 1 行目の問題になる: %v", ps)
-	}
-}

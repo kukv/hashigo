@@ -46,14 +46,14 @@ hashigo は WSL 上で動くとき、Windows 側の `ssh.exe` / `aws.exe` を子
 ## 失敗とみなすもの
 
 - Linux / macOS / Windows ネイティブで、今まで動いていた設定（下の「削除するもの」の値を除く）が動かなくなる
-- 削除した設定が、エラーにならず黙って無視される
+- 削除した `wsl:` セクションが、エラーにならず黙って無視される
 
 ## 削除するもの
 
 ### 設定
 
 - `wsl` セクション（`wsl.mode`）。`raw.go` から外す。`DisallowUnknownField` により未知のフィールドとしてエラーになる（既定のエラー文言のままでよい）。`include` 先での重複検出（`load.go` の `hasWSL`）と、`Config.WSLMode` / `wslSrc`、`validate.go` の `wsl.mode` の検証も消す。この3つ以外に参照はない
-- `ssh_config` / `aws_config` の値 `windows` / `wsl`。**Windows ネイティブを含む全 OS で**エラーにする（Windows ネイティブの `windows` は `auto` と同じ意味だったので、削除すれば済む）。エラー文言の例: 「ssh_config: windows / wsl は廃止しました。auto かパスで指定してください」。現行の「Windows ネイティブでは ssh_config: wsl は使えません」の検証は、この検証に置き換える。`auto` とパス指定は残す
+- `ssh_config` / `aws_config` の値 `windows` / `wsl`。専用の検証は設けない（2026-12-06 の PR レビューで決定。移行の案内はリリースノートで行う）。指定すると `windows` / `wsl` という名前のパスとして扱われ、`ssh` / `aws` の実行時にエラーになる。現行の「Windows ネイティブでは ssh_config: wsl は使えません」の検証も削除する。`auto` とパス指定は残す
 - 設定ファイル探索の4番目（WSL のみ: Windows ホームの `.config/hashigo/config.yaml`）
 
 ### コード

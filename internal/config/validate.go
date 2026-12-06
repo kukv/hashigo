@@ -79,13 +79,6 @@ func (v *validator) checkSettings(src Source, s Settings) {
 			v.add(src.child("keepalive"), "keepalive は 30s のような 1 秒以上の時間で書きます: %q", s.Keepalive)
 		}
 	}
-	// WSL 対応を廃止したので、windows / wsl は値として受け付けない。
-	if s.SSHConfig == "windows" || s.SSHConfig == "wsl" {
-		v.add(src.child("ssh_config"), "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください")
-	}
-	if s.AWSConfig == "windows" || s.AWSConfig == "wsl" {
-		v.add(src.child("aws_config"), "aws_config: windows / wsl は廃止しました。auto かパスで指定してください")
-	}
 }
 
 func (v *validator) hosts() {
