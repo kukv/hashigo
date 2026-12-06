@@ -42,7 +42,7 @@ func (a *app) upCmd() *cobra.Command {
 }
 
 func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool) error {
-	cfg, path, err := a.load(ctx)
+	cfg, path, err := a.load()
 	if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool)
 	if len(tunnels) == 0 {
 		return errors.New("起動するトンネルがありません")
 	}
-	built, err := a.buildUnits(ctx, cfg, tunnels)
+	built, err := a.buildUnits(cfg, tunnels)
 	if err != nil {
 		return err
 	}

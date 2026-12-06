@@ -12,7 +12,7 @@ func (a *app) doctorCmd() *cobra.Command {
 		Short: "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）",
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()
-			cfg, _, err := a.load(ctx)
+			cfg, _, err := a.load()
 			if err != nil {
 				return err
 			}

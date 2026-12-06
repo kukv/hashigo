@@ -14,7 +14,7 @@ linters:
   settings:
     depguard:
       rules:
-        # platform は OS と WSL の差分を引き受ける葉である。
+        # platform は OS の差分を引き受ける葉である。
         platform-layer:
           files:
             - "**/internal/platform/**"

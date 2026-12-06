@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"path"
 	"path/filepath"
 	"strings"
 
@@ -21,13 +20,13 @@ func (c *checker) profiles() Result {
 	seen := map[string]bool{}
 	for _, t := range ts {
 		eff := c.e.Config.Effective(t)
-		bin, err := h.AWSBinary(eff.AWS, "")
+		bin, err := h.AWSBinary(eff.AWS)
 		if err != nil {
 			continue // 3 で報告する
 		}
-		env, _, err := h.AWSConfigFor(c.ctx, bin, eff.AWSConfig)
+		env, _, err := h.AWSConfigFor(eff.AWSConfig)
 		if err != nil {
-			continue // 7 で報告する
+			continue // 6 で報告する
 		}
 		profile := awscli.ResolveProfile(eff.Profile, h.Getenv)
 		key := strings.Join(append([]string{bin, profile, eff.Region}, env...), "\x00")
@@ -67,7 +66,7 @@ func (c *checker) identityFiles() Result {
 	h := c.e.Host
 	for _, t := range ts {
 		eff := c.e.Config.Effective(t)
-		bin, err := h.SSHBinary(eff.SSH, "")
+		bin, err := h.SSHBinary(eff.SSH)
 		if err != nil {
 			continue // 2 で報告する
 		}
@@ -75,9 +74,9 @@ func (c *checker) identityFiles() Result {
 		if err != nil {
 			continue
 		}
-		arg, _, err := h.SSHConfigFor(c.ctx, bin, eff.SSHConfig)
+		arg, _, err := h.SSHConfigFor(eff.SSHConfig)
 		if err != nil {
-			continue // 7 で報告する
+			continue // 6 で報告する
 		}
 		args := []string{"-G"}
 		if arg != "" {
@@ -94,7 +93,7 @@ func (c *checker) identityFiles() Result {
 		}
 		var found, missing []string
 		for _, p := range parseIdentityFiles(out) {
-			lp := c.localPath(bin, p)
+			lp := c.localPath(p)
 			if _, err := h.Stat(lp); err == nil {
 				found = append(found, lp)
 			} else {
@@ -121,36 +120,17 @@ func parseIdentityFiles(out []byte) []string {
 	return ps
 }
 
-// localPath は、bin が読む鍵のパスを、hashigo から確認できるパスにする。
-func (c *checker) localPath(bin, p string) string {
-	h := c.e.Host
-	cross := h.CrossesToWindows(bin)
+// localPath は、鍵のパスの先頭の ~ をホームに展開する。
+func (c *checker) localPath(p string) string {
 	if rest, ok := strings.CutPrefix(p, "~"); ok {
-		if cross {
-			if home, err := h.WindowsHome(c.ctx); err == nil {
-				return path.Join(home, strings.ReplaceAll(rest, `\`, "/"))
-			}
-			return p
-		}
-		if home, err := h.HomeDir(); err == nil {
+		if home, err := c.e.Host.HomeDir(); err == nil {
 			return filepath.Join(home, rest)
-		}
-		return p
-	}
-	if cross && isWindowsAbs(p) {
-		if w, err := h.ToWSLPath(c.ctx, p); err == nil {
-			return w
 		}
 	}
 	return p
 }
 
-func isWindowsAbs(p string) bool {
-	return len(p) >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') &&
-		((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'))
-}
-
-// 8. hosts の設定漏れ。WSL では Windows 側と WSL 側の両方を確認する
+// 8. hosts の設定漏れ。ブラウザなどが名前解決に使う hosts ファイルを確認する
 func (c *checker) hosts() Result {
 	const title = "hosts の設定漏れ"
 	var ts []string

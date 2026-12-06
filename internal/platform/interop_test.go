@@ -19,9 +19,8 @@ func TestHostsFiles(t *testing.T) {
 	if got := newHost(nil, nil, nil, nil).HostsFiles(); len(got) != 1 || got[0].Path != "/etc/hosts" {
 		t.Errorf("Linux = %+v", got)
 	}
-	wsl := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, nil).HostsFiles()
-	if len(wsl) != 2 || wsl[0].Label != "WSL" || wsl[1].Path != "/mnt/c/Windows/System32/drivers/etc/hosts" {
-		t.Errorf("WSL = %+v", wsl)
+	if got := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, nil).HostsFiles(); len(got) != 1 || got[0].Path != "/etc/hosts" {
+		t.Errorf("WSL 環境変数があっても Linux と同じ: %+v", got)
 	}
 	win := newHost(map[string]string{"SystemRoot": `D:\Windows`}, nil, nil, nil)
 	win.GOOS = "windows"

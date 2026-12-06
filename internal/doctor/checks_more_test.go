@@ -71,22 +71,18 @@ func TestIdentityFiles(t *testing.T) {
 
 func TestHostsCheck(t *testing.T) {
 	cfg := loadConfig(t, "tunnels:\n  web: { host: app1, hostname: app.local, forwards: [\"18080:l:80\"] }\n")
+	run := fakeRunner{"/usr/bin/ssh -V": "OpenSSH\n", "/usr/bin/ssh -G -- app1": ""}
+	paths := map[string]string{"ssh": "/usr/bin/ssh"}
+	// WSL 環境変数があっても、見るのは /etc/hosts だけ
 	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"},
-		map[string]string{
-			"/etc/hosts": "127.0.0.1 localhost app.local\n",
-			"/mnt/c/Windows/System32/drivers/etc/hosts": "127.0.0.1 localhost\r\n",
-		},
-		map[string]string{"ssh.exe": "/mnt/c/ssh.exe"},
-		fakeRunner{
-			"wslinfo --networking-mode":     "mirrored\n",
-			"cmd.exe /c echo %USERPROFILE%": "C:\\Users\\taro\r\n",
-			"wslpath -u C:\\Users\\taro":    "/mnt/c/Users/taro\n",
-			"/mnt/c/ssh.exe -V":             "OpenSSH\n",
-			"/mnt/c/ssh.exe -G -- app1":     "",
-		})
+		map[string]string{"/etc/hosts": "127.0.0.1 localhost\n"}, paths, run)
 	r := find(t, runDoctor(h, cfg, nil, closed), "hosts の設定漏れ")
-	if r.Level != Warn || !hasLine(r, "「127.0.0.1 app.local」が Windows 側（/mnt/c/Windows/System32/drivers/etc/hosts）にありません") {
+	if r.Level != Warn || !hasLine(r, "「127.0.0.1 app.local」が /etc/hostsにありません") {
 		t.Errorf("hosts = %+v", r)
+	}
+	h = newHost(nil, map[string]string{"/etc/hosts": "127.0.0.1 localhost app.local\n"}, paths, run)
+	if r := find(t, runDoctor(h, cfg, nil, closed), "hosts の設定漏れ"); r.Level != OK || !hasLine(r, "app.local: 設定済み") {
+		t.Errorf("設定済み = %+v", r)
 	}
 	if r := find(t, runDoctor(h, loadConfig(t, sshYAML), nil, closed), "hosts の設定漏れ"); r.Level != NA {
 		t.Errorf("hostname が無ければ対象外: %+v", r)

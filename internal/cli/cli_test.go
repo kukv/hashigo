@@ -15,7 +15,7 @@ import (
 	"github.com/kukv/hashigo/internal/platform"
 )
 
-// testHost は WSL ではない Linux として振る舞う Host。ファイルの存在確認だけは本物を使う。
+// testHost は Linux として振る舞う Host。ファイルの存在確認だけは本物を使う。
 // 状態ファイルはテストごとの一時ディレクトリに書く。
 func testHost(t testing.TB) *platform.Host {
 	stateHome := t.TempDir()

@@ -12,7 +12,7 @@ func (a *app) validateCmd() *cobra.Command {
 		Short: "設定ファイルの構文と参照を検証する",
 		Args:  cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			_, p, err := a.load(c.Context())
+			_, p, err := a.load()
 			if err != nil {
 				return err
 			}

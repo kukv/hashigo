@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/kukv/hashigo/internal/config"
@@ -35,7 +34,7 @@ func (b builtUnit) unit() supervisor.Unit {
 }
 
 // buildUnits はトンネルごとにドライバを組み立てる。
-func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*config.Tunnel) ([]builtUnit, error) {
+func (a *app) buildUnits(cfg *config.Config, tunnels []*config.Tunnel) ([]builtUnit, error) {
 	b := &builder{a: a, cfg: cfg}
 	units := make([]builtUnit, 0, len(tunnels))
 	for _, t := range tunnels {
@@ -46,9 +45,9 @@ func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*con
 		}
 		var err error
 		if t.UsesAWS() {
-			err = b.aws(ctx, &u, t, eff)
+			err = b.aws(&u, t, eff)
 		} else {
-			err = b.ssh(ctx, &u, t, eff)
+			err = b.ssh(&u, t, eff)
 		}
 		if err != nil {
 			return nil, err
@@ -63,9 +62,9 @@ type builder struct {
 	cfg *config.Config
 }
 
-func (b *builder) ssh(ctx context.Context, u *builtUnit, t *config.Tunnel, eff config.Effective) error {
+func (b *builder) ssh(u *builtUnit, t *config.Tunnel, eff config.Effective) error {
 	h := b.a.d.Host
-	bin, err := h.SSHBinary(eff.SSH, "")
+	bin, err := h.SSHBinary(eff.SSH)
 	if err != nil {
 		return fmt.Errorf("%s: %w", t.ID(), err)
 	}
@@ -73,7 +72,7 @@ func (b *builder) ssh(ctx context.Context, u *builtUnit, t *config.Tunnel, eff c
 	if err != nil {
 		return err
 	}
-	arg, display, err := h.SSHConfigFor(ctx, bin, eff.SSHConfig)
+	arg, display, err := h.SSHConfigFor(eff.SSHConfig)
 	if err != nil {
 		if eff.SSHConfig != "auto" {
 			return fmt.Errorf("%s: %w", t.ID(), err)
@@ -88,13 +87,13 @@ func (b *builder) ssh(ctx context.Context, u *builtUnit, t *config.Tunnel, eff c
 }
 
 // aws は ECS / SSM のトンネルを組み立てる。どちらも aws ssm start-session でつなぎ、--target だけが違う。
-func (b *builder) aws(ctx context.Context, u *builtUnit, t *config.Tunnel, eff config.Effective) error {
+func (b *builder) aws(u *builtUnit, t *config.Tunnel, eff config.Effective) error {
 	h := b.a.d.Host
-	bin, err := h.AWSBinary(eff.AWS, "")
+	bin, err := h.AWSBinary(eff.AWS)
 	if err != nil {
 		return fmt.Errorf("%s: %w", t.ID(), err)
 	}
-	env, display, err := h.AWSConfigFor(ctx, bin, eff.AWSConfig)
+	env, display, err := h.AWSConfigFor(eff.AWSConfig)
 	if err != nil {
 		if eff.AWSConfig != "auto" {
 			return fmt.Errorf("%s: %w", t.ID(), err)
