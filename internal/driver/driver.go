@@ -52,10 +52,3 @@ type Driver interface {
 	// Classify は終了の理由（stderr の末尾を含む）から、再接続するかを決める。
 	Classify(err error, stderrTail []byte) Exit
 }
-
-// Rebinder は待ち受けアドレスを差し替えてプロセスを組み立てられるドライバ。relay モードで使う。
-type Rebinder interface {
-	Driver
-	PreviewAt(bind string) []ProcessSpec
-	PrepareAt(ctx context.Context, bind string) ([]ProcessSpec, error)
-}

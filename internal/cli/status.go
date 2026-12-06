@@ -21,7 +21,7 @@ func (a *app) statusCmd() *cobra.Command {
 		Use:   "status [対象...]",
 		Short: "トンネルの状態を表示する（全部 up なら終了コード 0）",
 		RunE: func(c *cobra.Command, args []string) error {
-			cfg, _, err := a.load(c.Context())
+			cfg, _, err := a.load()
 			if err != nil {
 				return err
 			}

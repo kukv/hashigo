@@ -36,7 +36,7 @@ jobs:
       - name: Format check
         run: golangci-lint fmt --diff ./...
 
-  # hashigo は Linux / macOS / Windows（と WSL）向けに1つのバイナリを配る。
+  # hashigo は Linux / macOS / Windows 向けに1つのバイナリを配る。
   # 設定ファイルの探索パス、パス区切り、子プロセスの止め方は OS ごとに違うので、
   # テストは3つの OS で回す。
   test:

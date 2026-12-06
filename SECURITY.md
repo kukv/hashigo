@@ -11,8 +11,7 @@ update to the newest release from the
 Report privately through GitHub: open the **Security** tab of this repository and
 choose **Report a vulnerability**. Please do not open a public issue.
 
-Include what `hashigo version` prints, your operating system (and on WSL, the
-networking mode), the command line you ran, what `hashigo cmd` prints for it, and the
+Include what `hashigo version` prints, your operating system, the command line you ran, what `hashigo cmd` prints for it, and the
 part of the configuration that reproduces the problem. Replace real host names, IP
 addresses and user names with placeholders.
 

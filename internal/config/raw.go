@@ -20,15 +20,10 @@ type SettingsYAML struct {
 type rawFile struct {
 	Include      []string             `yaml:"include"`
 	Defaults     *SettingsYAML        `yaml:"defaults"`
-	WSL          *rawWSL              `yaml:"wsl"`
 	Hosts        map[string]rawHost   `yaml:"hosts"`
 	Tunnels      map[string]rawTunnel `yaml:"tunnels"`
 	Groups       map[string][]string  `yaml:"groups"`
 	Environments map[string]rawEnv    `yaml:"environments"`
-}
-
-type rawWSL struct {
-	Mode string `yaml:"mode"`
 }
 
 type rawHost struct {

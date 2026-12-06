@@ -14,8 +14,7 @@ func (a *app) cmdCmd() *cobra.Command {
 		Short: "生成される ssh / aws コマンドを表示する（接続はしない）",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			ctx := c.Context()
-			cfg, _, err := a.load(ctx)
+			cfg, _, err := a.load()
 			if err != nil {
 				return err
 			}
@@ -23,12 +22,12 @@ func (a *app) cmdCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			units, _, err := a.buildUnits(ctx, cfg, tunnels)
+			units, err := a.buildUnits(cfg, tunnels)
 			if err != nil {
 				return err
 			}
 			w := c.OutOrStdout()
-			_, _ = fmt.Fprintf(w, "# 実行環境: %s\n", a.describeEnv(ctx, cfg))
+			_, _ = fmt.Fprintf(w, "# 実行環境: %s\n", a.d.Host.GOOS)
 			for _, u := range units {
 				if u.Type == "ecs" || u.Type == "ssm" {
 					_, _ = fmt.Fprintf(w, "# %s  aws=%s  aws_config=%s  profile=%s\n", u.ID, u.Bin, u.Config, u.Profile)

@@ -58,33 +58,18 @@ func TestArgsNoJumpAndKeepalive(t *testing.T) {
 	}
 }
 
-func TestConfigFileAndRebind(t *testing.T) {
+func TestConfigFile(t *testing.T) {
 	d := New(Options{
 		Tunnel: "dev.db", Bin: "ssh.exe",
 		Route:      config.Route{Dest: "admin@ap", Jumps: []string{"bastion"}},
 		Forwards:   []config.Forward{{Bind: "127.0.0.1", LocalPort: 15432, RemoteHost: "db", RemotePort: 5432}},
 		Keepalive:  30 * time.Second,
-		ConfigFile: `\\wsl.localhost\Ubuntu\home\u\.ssh\config`,
+		ConfigFile: "/x/ssh_config",
 	})
 	got := strings.Join(d.Preview()[0].Args, " ")
-	if !strings.Contains(got, `-o BatchMode=yes -F \\wsl.localhost\Ubuntu\home\u\.ssh\config -J bastion -L 127.0.0.1:15432:db:5432`) {
+	if !strings.Contains(got, `-o BatchMode=yes -F /x/ssh_config -J bastion -L 127.0.0.1:15432:db:5432`) {
 		t.Errorf("-F は BatchMode の直後、-J の前: %s", got)
 	}
-
-	specs, err := d.PrepareAt(context.Background(), "172.29.16.1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := strings.Join(specs[0].Args, " "); !strings.Contains(got, "-L 172.29.16.1:15432:db:5432") {
-		t.Errorf("待ち受けアドレスを差し替える: %s", got)
-	}
-	if !reflect.DeepEqual(specs[0].Ports, []driver.Listen{{Addr: "172.29.16.1", Port: 15432}}) {
-		t.Errorf("ports も差し替える: %+v", specs[0].Ports)
-	}
-	if !reflect.DeepEqual(d.PreviewAt(""), d.Preview()) {
-		t.Error("PreviewAt(\"\") は Preview と同じ")
-	}
-	var _ driver.Rebinder = d
 }
 
 func TestClassifyAlwaysRetry(t *testing.T) {

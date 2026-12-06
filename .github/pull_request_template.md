@@ -5,8 +5,8 @@
 ## Verification
 
 <!-- Commands run (`make check` at least; `make e2e` for `up`, the supervisor, the ssh
-     driver or process handling) and, for a WSL change, the networking mode (mirrored /
-     NAT) and what you saw. Replace real host names and IP addresses with placeholders. -->
+     driver or process handling) and, for a WSL change, how you ran it (the Linux build or
+     `hashigo.exe`) and what you saw. Replace real host names and IP addresses with placeholders. -->
 
 ## Credit
 

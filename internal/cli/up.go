@@ -42,7 +42,7 @@ func (a *app) upCmd() *cobra.Command {
 }
 
 func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool) error {
-	cfg, path, err := a.load(ctx)
+	cfg, path, err := a.load()
 	if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool)
 	if len(tunnels) == 0 {
 		return errors.New("起動するトンネルがありません")
 	}
-	built, mode, err := a.buildUnits(ctx, cfg, tunnels)
+	built, err := a.buildUnits(cfg, tunnels)
 	if err != nil {
 		return err
 	}
@@ -73,12 +73,7 @@ func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool)
 	w := c.ErrOrStderr()
 	sup := &supervisor.Supervisor{Out: w}
 	a.attachState(w, sup, path)
-	if mode == "relay" {
-		go a.warnExposed(ctx, w, built, 5*time.Second)
-	}
-	runErr := sup.Run(ctx, units)
-	a.cleanupWindows(w, built)
-	return runErr
+	return sup.Run(ctx, units)
 }
 
 // confirmProtected は protected の環境を含むとき、起動してよいかを確認する。
@@ -212,58 +207,4 @@ func (a *app) attachState(w io.Writer, sup *supervisor.Supervisor, configPath st
 	sup.State = state.New(dir, pid)
 	token, _ := platform.StartToken(pid)
 	sup.Base = state.Run{PID: pid, StartedAt: started, StartToken: token, Config: configPath}
-}
-
-// warnExposed は relay で起動したあと、Windows 側の待ち受けが LAN に公開されていないかを確かめる。
-func (a *app) warnExposed(ctx context.Context, w io.Writer, built []builtUnit, delay time.Duration) {
-	select {
-	case <-ctx.Done():
-		return
-	case <-time.After(delay):
-	}
-	var ports []int
-	for _, u := range built {
-		if a.d.Host.CrossesToWindows(u.Bin) {
-			ports = append(ports, u.Ports...)
-		}
-	}
-	if len(ports) == 0 {
-		return
-	}
-	ls, err := a.d.Host.WindowsListeners(ctx, ports)
-	if ctx.Err() != nil {
-		return
-	}
-	if err != nil {
-		_, _ = fmt.Fprintf(w, "警告: Windows 側の待ち受けアドレスを確認できません: %v\n", err)
-		return
-	}
-	for _, l := range ls {
-		if l.Exposed() {
-			_, _ = fmt.Fprintf(w, "警告: Windows 側でポート %d が %s で待ち受けています（LAN に公開されています）\n", l.Port, l.Addr)
-		}
-	}
-}
-
-// cleanupWindows は、WSL から Windows のバイナリを使ったトンネルについて、
-// Windows 側に残ったプロセスを片付ける（仕様 6.5）。
-func (a *app) cleanupWindows(w io.Writer, built []builtUnit) {
-	var ports []int
-	for _, u := range built {
-		if a.d.Host.CrossesToWindows(u.Bin) {
-			ports = append(ports, u.Ports...)
-		}
-	}
-	if len(ports) == 0 {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	killed, err := a.d.Host.CleanupWindows(ctx, ports)
-	for _, p := range killed {
-		_, _ = fmt.Fprintf(w, "Windows 側に残っていた %s (pid %d) を終了しました\n", p.Name, p.PID)
-	}
-	if err != nil {
-		_, _ = fmt.Fprintf(w, "警告: Windows 側の後始末に失敗しました: %v\n", err)
-	}
 }

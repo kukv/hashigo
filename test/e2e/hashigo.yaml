@@ -2,11 +2,6 @@
 defaults:
   keepalive: 5s
 
-# WSL 上の Docker ではコンテナの /proc/version にも microsoft が入り、WSL と誤判定される。
-# コンテナ内では Linux 版 ssh を使うので native に固定する。
-wsl:
-  mode: native
-
 hosts:
   bastion: { host: bastion, user: hashigo }
   mid:     { host: mid, user: hashigo, via: bastion }

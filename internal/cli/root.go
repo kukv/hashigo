@@ -68,11 +68,11 @@ func printError(w io.Writer, err error) {
 }
 
 // load は設定ファイルを探して読み込む。
-func (a *app) load(ctx context.Context) (*config.Config, string, error) {
-	p, err := config.Find(ctx, a.configPath, a.d.Host)
+func (a *app) load() (*config.Config, string, error) {
+	p, err := config.Find(a.configPath, a.d.Host)
 	if err != nil {
 		return nil, "", err
 	}
-	cfg, err := config.Load(p, a.d.Host.GOOS)
+	cfg, err := config.Load(p)
 	return cfg, p, err
 }

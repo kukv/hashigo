@@ -92,12 +92,10 @@ type Group struct {
 type Config struct {
 	Files    []string // 読み込んだファイル（先頭がメイン）
 	Defaults Settings
-	WSLMode  string
 	Envs     map[string]*Env // キー "" はルート環境
 	Groups   map[string]*Group
 
 	defaultsSrc Source
-	wslSrc      Source
 }
 
 func newConfig() *Config {

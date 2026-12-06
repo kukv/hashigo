@@ -51,71 +51,7 @@ func newHost(env map[string]string, files map[string]string, paths map[string]st
 	}
 }
 
-var wslRun = fakeRunner{
-	"cmd.exe /c echo %USERPROFILE%": "C:\\Users\\taro\r\n",
-	"wslpath -u C:\\Users\\taro":    "/mnt/c/Users/taro\n",
-}
-
-func TestIsWSL(t *testing.T) {
-	if !newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, nil).IsWSL() {
-		t.Error("WSL_DISTRO_NAME があれば WSL")
-	}
-	if !newHost(map[string]string{"WSL_INTEROP": "/run/WSL/1_interop"}, nil, nil, nil).IsWSL() {
-		t.Error("WSL_INTEROP があれば WSL")
-	}
-	wslKernel := "Linux version 6.18 (microsoft-standard-WSL2)"
-	if !newHost(nil, map[string]string{"/proc/version": wslKernel, "/proc/sys/fs/binfmt_misc/WSLInterop": ""}, nil, nil).IsWSL() {
-		t.Error("/proc/version に microsoft があり WSLInterop があれば WSL")
-	}
-	if newHost(nil, map[string]string{"/proc/version": wslKernel}, nil, nil).IsWSL() {
-		t.Error("WSL 上の Docker コンテナ（/proc/version だけが microsoft）は WSL ではない")
-	}
-	if newHost(nil, map[string]string{"/proc/version": "Linux version 6.8 (ubuntu)"}, nil, nil).IsWSL() {
-		t.Error("ふつうの Linux は WSL ではない")
-	}
-	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, nil)
-	h.GOOS = "darwin"
-	if h.IsWSL() {
-		t.Error("linux 以外は WSL ではない")
-	}
-}
-
-func TestWindowsHome(t *testing.T) {
-	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, wslRun)
-	got, err := h.WindowsHome(context.Background())
-	if err != nil || got != "/mnt/c/Users/taro" {
-		t.Fatalf("WindowsHome = %q, %v", got, err)
-	}
-}
-
-func TestResolveWSLMode(t *testing.T) {
-	ctx := context.Background()
-	wslEnv := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
-
-	mirrored := fakeRunner{"wslinfo --networking-mode": "mirrored\n"}
-	if got, _ := newHost(wslEnv, nil, nil, mirrored).ResolveWSLMode(ctx, "auto"); got != "mirrored" {
-		t.Errorf("wslinfo が mirrored → %q", got)
-	}
-
-	// wslinfo が無いときは .wslconfig を読む
-	files := map[string]string{"/mnt/c/Users/taro/.wslconfig": "[wsl2]\nnetworkingMode=mirrored\n"}
-	if got, _ := newHost(wslEnv, files, nil, wslRun).ResolveWSLMode(ctx, ""); got != "mirrored" {
-		t.Errorf(".wslconfig が mirrored → %q", got)
-	}
-
-	if got, _ := newHost(wslEnv, nil, nil, wslRun).ResolveWSLMode(ctx, "auto"); got != "relay" {
-		t.Errorf("判定できなければ relay → %q", got)
-	}
-	if got, _ := newHost(wslEnv, nil, nil, nil).ResolveWSLMode(ctx, "native"); got != "native" {
-		t.Errorf("明示した値はそのまま → %q", got)
-	}
-	if got, _ := newHost(nil, nil, nil, nil).ResolveWSLMode(ctx, "auto"); got != "" {
-		t.Errorf("WSL でなければ空 → %q", got)
-	}
-}
-
 func TestSSHBinary(t *testing.T) {
-	wslEnv := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
 	paths := map[string]string{"ssh": "/usr/bin/ssh", "ssh.exe": "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"}
 
 	cases := []struct {
@@ -124,38 +60,22 @@ func TestSSHBinary(t *testing.T) {
 		paths   map[string]string
 		files   map[string]string
 		setting string
-		mode    string
 		want    string
 		wantErr bool
 	}{
-		{name: "非WSLのauto", paths: paths, setting: "auto", want: "/usr/bin/ssh"},
-		{name: "WSLのauto", env: wslEnv, paths: paths, setting: "auto", mode: "mirrored", want: "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"},
-		{name: "WSLのnative", env: wslEnv, paths: paths, setting: "", mode: "native", want: "/usr/bin/ssh"},
-		{name: "名前の指定", env: wslEnv, paths: paths, setting: "ssh", mode: "mirrored", want: "/usr/bin/ssh"},
-		{name: "PATHに無いssh.exe", env: wslEnv, files: map[string]string{windowsSSH: ""}, setting: "auto", mode: "mirrored", want: windowsSSH},
+		{name: "auto", paths: paths, setting: "auto", want: "/usr/bin/ssh"},
+		{name: "ssh.exe の名前指定", paths: paths, setting: "ssh.exe", want: "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"},
 		{name: "パスの指定", files: map[string]string{"/opt/ssh": ""}, setting: "/opt/ssh", want: "/opt/ssh"},
 		{name: "存在しないパス", setting: "/nope/ssh", wantErr: true},
 		{name: "見つからない", setting: "auto", wantErr: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := newHost(c.env, c.files, c.paths, nil).SSHBinary(c.setting, c.mode)
+			got, err := newHost(c.env, c.files, c.paths, nil).SSHBinary(c.setting)
 			if (err != nil) != c.wantErr || got != c.want {
 				t.Fatalf("SSHBinary = %q, %v; want %q (err=%v)", got, err, c.want, c.wantErr)
 			}
 		})
-	}
-}
-
-func TestSSHConfigPath(t *testing.T) {
-	ctx := context.Background()
-	wsl := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, wslRun)
-	if got, _ := wsl.SSHConfigPath(ctx, "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe"); got != "/mnt/c/Users/taro/.ssh/config" {
-		t.Errorf("ssh.exe → %q", got)
-	}
-	plain := newHost(nil, nil, nil, nil)
-	if got, _ := plain.SSHConfigPath(ctx, "/usr/bin/ssh"); got != filepath.Join("/home/u", ".ssh", "config") {
-		t.Errorf("ssh → %q", got)
 	}
 }
 
@@ -171,7 +91,6 @@ func TestDetect(t *testing.T) {
 }
 
 func TestAWSBinary(t *testing.T) {
-	wslEnv := map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}
 	paths := map[string]string{"aws": "/usr/bin/aws", "aws.exe": "/mnt/c/Program Files/Amazon/AWSCLIV2/aws.exe"}
 	cases := []struct {
 		name    string
@@ -179,42 +98,25 @@ func TestAWSBinary(t *testing.T) {
 		paths   map[string]string
 		files   map[string]string
 		setting string
-		mode    string
 		want    string
 		wantErr bool
 	}{
-		{name: "非WSLのauto", paths: paths, setting: "auto", want: "/usr/bin/aws"},
-		{name: "WSLのauto", env: wslEnv, paths: paths, setting: "auto", mode: "mirrored", want: "/mnt/c/Program Files/Amazon/AWSCLIV2/aws.exe"},
-		{name: "WSLのnative", env: wslEnv, paths: paths, setting: "", mode: "native", want: "/usr/bin/aws"},
-		{name: "PATHに無いaws.exe", env: wslEnv, files: map[string]string{windowsAWS: ""}, setting: "auto", mode: "mirrored", want: windowsAWS},
+		{name: "auto", paths: paths, setting: "auto", want: "/usr/bin/aws"},
+		{name: "aws.exe の名前指定", paths: paths, setting: "aws.exe", want: "/mnt/c/Program Files/Amazon/AWSCLIV2/aws.exe"},
 		{name: "パスの指定", files: map[string]string{"/opt/aws": ""}, setting: "/opt/aws", want: "/opt/aws"},
 		{name: "存在しないパス", setting: "/nope/aws", wantErr: true},
+		{name: "見つからない", setting: "auto", wantErr: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := newHost(c.env, c.files, c.paths, nil).AWSBinary(c.setting, c.mode)
+			got, err := newHost(c.env, c.files, c.paths, nil).AWSBinary(c.setting)
 			if (err != nil) != c.wantErr || got != c.want {
 				t.Fatalf("AWSBinary = %q, %v; want %q (err=%v)", got, err, c.want, c.wantErr)
 			}
 		})
 	}
-	if _, err := newHost(nil, nil, nil, nil).AWSBinary("/nope/aws", ""); err == nil || !strings.Contains(err.Error(), "aws に指定したファイルがありません") {
+	if _, err := newHost(nil, nil, nil, nil).AWSBinary("/nope/aws"); err == nil || !strings.Contains(err.Error(), "aws に指定したファイルがありません") {
 		t.Errorf("メッセージ = %v", err)
-	}
-}
-
-func TestCrossesToWindows(t *testing.T) {
-	wsl := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, nil, nil)
-	if !wsl.CrossesToWindows("/mnt/c/Windows/System32/OpenSSH/ssh.EXE") {
-		t.Error("WSL で .exe なら true（大文字小文字は区別しない）")
-	}
-	if wsl.CrossesToWindows("/usr/bin/ssh") {
-		t.Error("Linux 版なら false")
-	}
-	win := newHost(nil, nil, nil, nil)
-	win.GOOS = "windows"
-	if win.CrossesToWindows(`C:\Windows\System32\OpenSSH\ssh.exe`) {
-		t.Error("Windows ネイティブでは false")
 	}
 }
 

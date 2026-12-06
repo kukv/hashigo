@@ -6,16 +6,16 @@
 
 YAML に定義したポートフォワードを、多段の SSH 踏み台や AWS SSM を経由して、まとめて起動・停止・監視する CLI です。
 
-hashigo（梯子）は、踏み台を一段ずつ登る作業を代わりに行います。SSH 自体は実装していません。手元の `ssh` を子プロセスとして起動し、`-J` と `-L` を組み立てて渡すだけです。そのため、`~/.ssh/config`、`ProxyJump`、`ssh-agent`、鍵はそのまま使えます。WSL では Windows の `ssh.exe` を使うので、鍵と設定は Windows 側に置いたままにでき、WSL を作り直しても影響を受けません。
+hashigo（梯子）は、踏み台を一段ずつ登る作業を代わりに行います。SSH 自体は実装していません。手元の `ssh` を子プロセスとして起動し、`-J` と `-L` を組み立てて渡すだけです。そのため、`~/.ssh/config`、`ProxyJump`、`ssh-agent`、鍵はそのまま使えます。WSL では Linux 版として動きます。Windows 側の鍵や AWS の SSO キャッシュを使いたいときは、WSL から `hashigo.exe` を実行してください。
 
-> **状態: 安定化。** 再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、WSL の relay モード、Windows ネイティブに対応しています。実機での確認の手順は [docs/acceptance.md](docs/acceptance.md) にあります。
+> **状態: 安定化。** 再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、Windows ネイティブに対応しています。実機での確認の手順は [docs/acceptance.md](docs/acceptance.md) にあります。
 
 ## 必要なもの
 
-- OpenSSH: Linux と macOS では `ssh`、Windows と WSL では `ssh.exe`（Windows 版 OpenSSH）
+- OpenSSH: `ssh`（Windows では Windows 版 OpenSSH の `ssh.exe`）
 - 対話なしで使える鍵（ssh-agent か、パスフレーズのない鍵）。hashigo は `ssh` を `BatchMode=yes` で動かすため、パスフレーズやホスト鍵の確認には答えられません。最初に一度、`ssh <host>` を手で実行してホスト鍵を登録しておいてください。
-- WSL では mirrored ネットワーク（`%UserProfile%\.wslconfig` に `networkingMode=mirrored`）を推奨します。NAT のままなら relay モードになり、WSL 側に `socat` が必要です。`wsl.mode: native` を指定すると Linux 版の `ssh` を使います。
-- ECS / SSM のトンネルには `aws`（WSL では `aws.exe`）と `session-manager-plugin` が必要です。ECS では ECS Exec が有効なサービス、SSM では SSM エージェントが動いていて Session Manager でつなげる EC2 インスタンスが要ります。
+- WSL では hashigo は Linux 版として動き、Linux の `ssh` と `aws` を使います。Windows 側の鍵や AWS の SSO キャッシュを使いたいときは、WSL から interop で `hashigo.exe`（`hashigo.exe up <対象>`）を実行します。Linux 版の `hashigo` が `hashigo.exe` に処理を任せることはありません。NAT ネットワークでも、WSL の `localhostForwarding`（既定で有効）により、Windows のアプリは Linux 版が `127.0.0.1` で待ち受けるポートに届きます。
+- ECS / SSM のトンネルには `aws` と `session-manager-plugin` が必要です。ECS では ECS Exec が有効なサービス、SSM では SSM エージェントが動いていて Session Manager でつなげる EC2 インスタンスが要ります。
 
 ## インストール
 
@@ -55,7 +55,6 @@ Windows では zip を展開し、`hashigo.exe` を `PATH` の通ったディレ
 1. `--config <path>`
 2. カレントディレクトリの `hashigo.yaml`
 3. `$XDG_CONFIG_HOME/hashigo/config.yaml`（未設定なら `~/.config/hashigo/config.yaml`。Windows では `%USERPROFILE%\.config\hashigo\config.yaml`）
-4. WSL のみ: Windows のホームの `.config/hashigo/config.yaml`。WSL と Windows で同じファイルを共有できます。
 
 ```yaml
 hosts:
@@ -99,8 +98,7 @@ groups:
 | キー | 置ける場所 | 内容 |
 |---|---|---|
 | `include` | トップレベル | 一緒に読み込むファイル。読み込んだファイルからの相対パス |
-| `defaults` | トップレベル | `ssh`（`auto` / `ssh` / `ssh.exe` / パス）、`ssh_config` と `aws_config`（`auto` / `windows` / `wsl` / パス）、`aws`、`keepalive`（既定 `30s`）、`reconnect`（既定 `true`）。下の階層に継承する |
-| `wsl.mode` | トップレベル | `auto`（既定）、`mirrored`、`relay`、`native` |
+| `defaults` | トップレベル | `ssh`（`auto` / `ssh` / `ssh.exe` / パス）、`ssh_config` と `aws_config`（`auto` / パス）、`aws`（`auto` / `aws` / `aws.exe` / パス）、`keepalive`（既定 `30s`）、`reconnect`（既定 `true`）。下の階層に継承する |
 | `hosts.<名前>` | トップレベル、環境 | `host`（必須）、`user`、`via` |
 | `tunnels.<名前>` | トップレベル、環境 | ssh: `via` か `host`（どちらか一方）、`forwards`、`hostname`、`keepalive`、`ssh`、`ssh_config`。ECS: `type: ecs`、`cluster`、`service`、`container`、`forwards`、`profile`、`region`、`aws`、`aws_config`。SSM: `type: ssm`、`target` か `target_tag`（どちらか一方）、`forwards`、`profile`、`region`、`aws`、`aws_config` |
 | `groups.<名前>` | トップレベル | `環境.名前`、環境名、トップレベルのトンネル名の一覧 |
@@ -137,7 +135,7 @@ environments:
         forwards: ["15433:db.example.internal:5432"]
 ```
 
-ECS / SSM のフォワードは `127.0.0.1` で待ち受けます（待ち受けアドレスは書けません）。WSL の relay モードでは使えないため、mirrored ネットワークを有効にしてください。
+ECS / SSM のフォワードは `127.0.0.1` で待ち受けます（待ち受けアドレスは書けません）。
 
 フォワードは、アドレスを指定しない限り `127.0.0.1` で待ち受けます。`hashigo validate` は、未知のキー、存在しない参照、`via` の循環、環境をまたいだローカルポートの重複などを、`ファイル:行:列` 付きですべて報告します。
 
@@ -160,9 +158,9 @@ hashigo version
 
 対象は `環境.名前` → 環境名 → グループ名 → トップレベルのトンネル名 の順に照合します。どのコマンドも `--config <path>` を受け付けます。
 
-`up` はフォアグラウンドで動きます。ローカルポートがすでに使われていると起動せず、使っている相手（別の `hashigo up` か、hashigo 外のプロセスか）を表示します。トンネルが切れたら、1s → 2s → 4s … 最大 60s の間隔で張り直します（`reconnect: false` なら張り直しません）。10 秒ごとにローカルポートへの接続を確かめ、つながらなければ `unhealthy` と表示します。SSO の期限切れのように張り直しても直らない失敗は、`aws sso login` などの案内を出して止めます。Ctrl-C、SIGTERM、端末を閉じることのどれでも、起動したプロセスをすべて止めます。WSL では、Windows 側に残った `ssh.exe` / `aws.exe` も片付けます。
+`up` はフォアグラウンドで動きます。ローカルポートがすでに使われていると起動せず、使っている相手（別の `hashigo up` か、hashigo 外のプロセスか）を表示します。トンネルが切れたら、1s → 2s → 4s … 最大 60s の間隔で張り直します（`reconnect: false` なら張り直しません）。10 秒ごとにローカルポートへの接続を確かめ、つながらなければ `unhealthy` と表示します。SSO の期限切れのように張り直しても直らない失敗は、`aws sso login` などの案内を出して止めます。Ctrl-C、SIGTERM、端末を閉じることのどれでも、起動したプロセスをすべて止めます。
 
-`status` は、`up` が書く状態ファイル（`~/.local/state/hashigo/run/`、Windows は `%LOCALAPPDATA%\hashigo\run\`）と TCP 接続で、トンネルごとの状態、再接続の回数、最後のエラーを表示します。`doctor` は、WSL のネットワークモード、ssh / aws / session-manager-plugin / socat の有無、AWS の認証、ポートの衝突、実際に読む config、鍵ファイル、hosts の設定漏れ（`hostname` を書いたトンネル）、relay の LAN 公開を確かめます。
+`status` は、`up` が書く状態ファイル（`~/.local/state/hashigo/run/`、Windows は `%LOCALAPPDATA%\hashigo\run\`）と TCP 接続で、トンネルごとの状態、再接続の回数、最後のエラーを表示します。状態ファイルは OS ごとに別々なので、WSL の `hashigo status` と `hashigo.exe status` は互いの `up` を表示しません。`doctor` は、ssh / aws / session-manager-plugin の有無、AWS の認証、ポートの衝突、実際に読む config、鍵ファイル、hosts の設定漏れ（`hostname` を書いたトンネル）を確かめます。
 
 ## ロードマップ
 
@@ -170,6 +168,7 @@ hashigo version
 |---|---|
 | MVP | `validate`、`cmd`、フォアグラウンドの `up`、environments と `include`、WSL の `ssh.exe`（mirrored） |
 | 安定化（現在） | 指数バックオフでの再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、WSL の relay モード、`ssh_config` / `aws_config` の切り替え、Windows ネイティブ |
+| WSL 対応の簡素化 | relay と、WSL から Windows バイナリを操作する仕組みを廃止。WSL は Linux 版として動く |
 | 拡張 | `up -d` / `down` / `logs`、`-R` と `-D` のフォワード、シェル補完 |
 
 詳しくは [設計書](docs/superpowers/specs/2026-10-23-hashigo-design.md) を参照してください。

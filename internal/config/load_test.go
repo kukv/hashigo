@@ -10,8 +10,6 @@ defaults:
   ssh: auto
   keepalive: 30s
   reconnect: true
-wsl:
-  mode: auto
 hosts:
   bastion:
     host: bastion.example.com
@@ -53,8 +51,8 @@ func TestLoadRoot(t *testing.T) {
 	if h := root.Hosts["inner"]; h.User != "admin" || h.Via != "bastion" {
 		t.Errorf("inner = %+v", h)
 	}
-	if cfg.Defaults.Keepalive != "30s" || cfg.WSLMode != "auto" {
-		t.Errorf("defaults = %+v, wsl = %q", cfg.Defaults, cfg.WSLMode)
+	if cfg.Defaults.Keepalive != "30s" {
+		t.Errorf("defaults = %+v", cfg.Defaults)
 	}
 	if g := cfg.Groups["prod"]; g == nil || strings.Join(g.Members, ",") != "prod-db,web" {
 		t.Errorf("groups = %+v", cfg.Groups)
@@ -69,7 +67,7 @@ func TestLoadEnvironments(t *testing.T) {
 environments:
   prod:
     protected: true
-    ssh_config: wsl
+    ssh_config: /x/config
     aws:
       profile: prod
     hosts:
@@ -81,7 +79,7 @@ environments:
           - 25432:prod-db.internal:5432
 `)
 	prod := cfg.Envs["prod"]
-	if prod == nil || !prod.Protected || prod.Settings.SSHConfig != "wsl" || prod.Settings.Profile != "prod" {
+	if prod == nil || !prod.Protected || prod.Settings.SSHConfig != "/x/config" || prod.Settings.Profile != "prod" {
 		t.Fatalf("prod = %+v", prod)
 	}
 	if db := prod.Tunnels["db"]; db.ID() != "prod.db" || db.Env != "prod" {
@@ -121,7 +119,7 @@ environments:
   stg:
     profile: a
     aws: { profile: b }
-`, "linux")
+`)
 	wantProblem(t, ps, "profile と aws.profile は同時に書けません")
 }
 
@@ -155,26 +153,26 @@ environments:
 }
 
 func TestLoadProblems(t *testing.T) {
-	_, ps := loadString(t, "tunnels:\n  t1:\n    hots: x\n", "linux")
+	_, ps := loadString(t, "tunnels:\n  t1:\n    hots: x\n")
 	if len(ps) == 0 || !strings.Contains(ps[0].String(), "hashigo.yaml:3:") {
 		t.Fatalf("未知のキーは3行目を指す: %v", ps)
 	}
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n")
 	wantProblem(t, ps, "ローカルポート:宛先ホスト:宛先ポート")
 	wantProblem(t, ps, `未知のキー "extra"`)
 	if !strings.Contains(ps[0].String(), "hashigo.yaml:5:") {
 		t.Errorf("forwards の問題は該当行を指す: %s", ps[0].String())
 	}
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n")
 	wantProblem(t, ps, "forwards がありません")
 
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
-	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n", "linux")
+	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
 
-	_, ps = loadString(t, "defaults:\n  profile: x\n", "linux")
+	_, ps = loadString(t, "defaults:\n  profile: x\n")
 	wantProblem(t, ps, "defaults には profile / region を書けません")
 }
