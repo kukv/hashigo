@@ -3,21 +3,19 @@ package doctor
 import (
 	"runtime"
 	"testing"
-
-	"github.com/kukv/hashigo/internal/state"
 )
 
 const ecsYAML = "tunnels:\n  task: { type: ecs, cluster: c, service: s, container: app, profile: stg, forwards: [\"35432:db:5432\"] }\n"
 
-func TestAllElevenItems(t *testing.T) {
+func TestAllItems(t *testing.T) {
 	h := newHost(nil, nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{
 		"/usr/bin/ssh -V":       "OpenSSH_9\n",
 		"/usr/bin/ssh -G -- ap": "user u\nidentityfile ~/.ssh/id_ed25519\n",
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
 	want := []string{
-		"実行環境", "ssh", "aws と session-manager-plugin", "AWS の認証", "socat（relay モード）",
-		"ローカルポートの衝突", "ssh / aws の config", "鍵ファイル（IdentityFile）", "hosts の設定漏れ", "LAN への公開（relay）", "ECS / SSM × relay",
+		"実行環境", "ssh", "aws と session-manager-plugin", "AWS の認証",
+		"ローカルポートの衝突", "ssh / aws の config", "鍵ファイル（IdentityFile）", "hosts の設定漏れ",
 	}
 	if len(rs) != len(want) {
 		t.Fatalf("項目の数 = %d", len(rs))
@@ -92,29 +90,5 @@ func TestHostsCheck(t *testing.T) {
 	}
 	if r := find(t, runDoctor(h, loadConfig(t, sshYAML), nil, closed), "hosts の設定漏れ"); r.Level != NA {
 		t.Errorf("hostname が無ければ対象外: %+v", r)
-	}
-}
-
-func TestLANExposure(t *testing.T) {
-	cfg := loadConfig(t, sshYAML)
-	run := fakeRunner{
-		"wslinfo --networking-mode":     "nat\n",
-		"cmd.exe /c echo %USERPROFILE%": "C:\\Users\\taro\r\n",
-		"wslpath -u C:\\Users\\taro":    "/mnt/c/Users/taro\n",
-		"/mnt/c/ssh.exe -V":             "OpenSSH\n",
-		"/mnt/c/ssh.exe -G -- ap":       "",
-		"powershell.exe -NoProfile -NonInteractive -Command Get-NetTCPConnection -State Listen -LocalPort 15432 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.LocalAddress) $($_.LocalPort)\" }": "0.0.0.0 15432\r\n",
-	}
-	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"}, nil, map[string]string{"ssh.exe": "/mnt/c/ssh.exe", "socat": "/usr/bin/socat"}, run)
-	runs := []state.Run{{PID: 1, Slots: []state.Slot{
-		{Tunnel: "db", Ports: []string{"172.29.16.1:15432"}},
-		{Tunnel: "db", Ports: []string{"127.0.0.1:15432"}},
-	}}}
-	r := find(t, runDoctor(h, cfg, runs, closed), "LAN への公開（relay）")
-	if r.Level != Warn || !hasLine(r, "ポート 15432 が 0.0.0.0 で待ち受けています") {
-		t.Errorf("LAN = %+v", r)
-	}
-	if r := find(t, runDoctor(h, cfg, nil, closed), "LAN への公開（relay）"); r.Level != NA || !hasLine(r, "relay で起動中のトンネルがありません") {
-		t.Errorf("起動中が無ければ対象外: %+v", r)
 	}
 }

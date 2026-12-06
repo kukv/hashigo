@@ -2,15 +2,12 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
 	"github.com/kukv/hashigo/internal/driver/awscli"
 	"github.com/kukv/hashigo/internal/driver/ecs"
-	"github.com/kukv/hashigo/internal/driver/relay"
 	"github.com/kukv/hashigo/internal/driver/ssh"
 	"github.com/kukv/hashigo/internal/driver/ssm"
 	"github.com/kukv/hashigo/internal/platform"
@@ -37,13 +34,9 @@ func (b builtUnit) unit() supervisor.Unit {
 	return supervisor.Unit{ID: b.ID, Env: b.Env, Protected: b.Protected, Reconnect: b.Reconnect, Driver: b.Driver}
 }
 
-// buildUnits はトンネルごとにドライバを組み立てる。2つ目の戻り値は WSL のモード（WSL でなければ ""）。
-func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*config.Tunnel) ([]builtUnit, string, error) {
-	mode, err := a.d.Host.ResolveWSLMode(ctx, "")
-	if err != nil {
-		return nil, "", err
-	}
-	b := &builder{a: a, cfg: cfg, mode: mode}
+// buildUnits はトンネルごとにドライバを組み立てる。
+func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*config.Tunnel) ([]builtUnit, error) {
+	b := &builder{a: a, cfg: cfg}
 	units := make([]builtUnit, 0, len(tunnels))
 	for _, t := range tunnels {
 		eff := cfg.Effective(t)
@@ -51,29 +44,28 @@ func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*con
 		for _, f := range t.Forwards {
 			u.Ports = append(u.Ports, f.LocalPort)
 		}
+		var err error
 		if t.UsesAWS() {
 			err = b.aws(ctx, &u, t, eff)
 		} else {
 			err = b.ssh(ctx, &u, t, eff)
 		}
 		if err != nil {
-			return nil, "", err
+			return nil, err
 		}
 		units = append(units, u)
 	}
-	return units, mode, nil
+	return units, nil
 }
 
 type builder struct {
-	a     *app
-	cfg   *config.Config
-	mode  string
-	socat string // relay で使う socat のパス（最初に必要になったときに探す）
+	a   *app
+	cfg *config.Config
 }
 
 func (b *builder) ssh(ctx context.Context, u *builtUnit, t *config.Tunnel, eff config.Effective) error {
 	h := b.a.d.Host
-	bin, err := h.SSHBinary(eff.SSH, b.mode)
+	bin, err := h.SSHBinary(eff.SSH, "")
 	if err != nil {
 		return fmt.Errorf("%s: %w", t.ID(), err)
 	}
@@ -92,27 +84,13 @@ func (b *builder) ssh(ctx context.Context, u *builtUnit, t *config.Tunnel, eff c
 		Tunnel: t.ID(), Bin: bin, Route: route, Forwards: t.Forwards, Keepalive: eff.Keepalive, ConfigFile: arg,
 	})
 	u.Bin, u.Config, u.Driver = bin, display, d
-	if b.mode != "relay" || !h.CrossesToWindows(bin) {
-		return nil
-	}
-	if b.socat == "" {
-		p, err := h.LookPath("socat")
-		if err != nil {
-			return errors.New("relay モードには socat が必要です（例: sudo apt install socat）。または .wslconfig で networkingMode=mirrored を有効にしてください")
-		}
-		b.socat = p
-	}
-	u.Driver = relay.Wrap(d, relay.Options{Socat: b.socat, Gateway: h.DefaultGateway})
 	return nil
 }
 
 // aws は ECS / SSM のトンネルを組み立てる。どちらも aws ssm start-session でつなぎ、--target だけが違う。
 func (b *builder) aws(ctx context.Context, u *builtUnit, t *config.Tunnel, eff config.Effective) error {
 	h := b.a.d.Host
-	if b.mode == "relay" {
-		return fmt.Errorf("%s: %s トンネルは relay モードでは使えません（session-manager-plugin は Windows の 127.0.0.1 でしか待ち受けないため）。.wslconfig で networkingMode=mirrored を有効にしてください", t.ID(), strings.ToUpper(t.Type))
-	}
-	bin, err := h.AWSBinary(eff.AWS, b.mode)
+	bin, err := h.AWSBinary(eff.AWS, "")
 	if err != nil {
 		return fmt.Errorf("%s: %w", t.ID(), err)
 	}
@@ -142,16 +120,4 @@ func (b *builder) aws(ctx context.Context, u *builtUnit, t *config.Tunnel, eff c
 		Forwards: t.Forwards,
 	})
 	return nil
-}
-
-func (a *app) describeEnv(ctx context.Context) string {
-	h := a.d.Host
-	if !h.IsWSL() {
-		return h.GOOS
-	}
-	mode, err := h.ResolveWSLMode(ctx, "")
-	if err != nil {
-		mode = "不明"
-	}
-	return fmt.Sprintf("%s (WSL, %s)", h.GOOS, mode)
 }

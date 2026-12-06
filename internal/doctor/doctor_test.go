@@ -100,8 +100,6 @@ func closed(string) bool { return false }
 
 const sshYAML = "tunnels:\n  db: { host: ap, forwards: [\"15432:db:5432\"] }\n"
 
-const wslRunBase = "wslinfo --networking-mode"
-
 func TestPrint(t *testing.T) {
 	var out bytes.Buffer
 	rs := []Result{
@@ -125,13 +123,13 @@ func TestLinuxSSHOnly(t *testing.T) {
 		"/usr/bin/ssh -V": "OpenSSH_9.6p1, OpenSSL 3.0.13\n",
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
-	if r := find(t, rs, "実行環境"); r.Level != OK || !hasLine(r, "WSL: 対象外") {
+	if r := find(t, rs, "実行環境"); r.Level != OK || !hasLine(r, "OS: linux") {
 		t.Errorf("実行環境 = %+v", r)
 	}
 	if r := find(t, rs, "ssh"); r.Level != OK || !hasLine(r, "/usr/bin/ssh: OpenSSH_9.6p1") {
 		t.Errorf("ssh = %+v", r)
 	}
-	for _, title := range []string{"aws と session-manager-plugin", "socat（relay モード）", "ECS / SSM × relay"} {
+	for _, title := range []string{"aws と session-manager-plugin"} {
 		if r := find(t, rs, title); r.Level != NA {
 			t.Errorf("%s は対象外: %+v", title, r)
 		}
@@ -144,35 +142,6 @@ func TestLinuxSSHOnly(t *testing.T) {
 	}
 	if HasFail(rs) {
 		t.Errorf("✗ は無い: %+v", rs)
-	}
-}
-
-func TestWSLRelayWithECS(t *testing.T) {
-	h := newHost(map[string]string{"WSL_DISTRO_NAME": "Ubuntu"},
-		map[string]string{"/mnt/c/Users/taro/.wslconfig": "[wsl2]\r\nnetworkingMode=nat\r\n"},
-		map[string]string{"aws.exe": "/mnt/c/aws.exe"},
-		fakeRunner{
-			wslRunBase:                      "nat\n",
-			"cmd.exe /c echo %USERPROFILE%": "C:\\Users\\taro\r\n",
-			"wslpath -u C:\\Users\\taro":    "/mnt/c/Users/taro\n",
-			"/mnt/c/aws.exe --version":      "aws-cli/2.17.0 Python/3.11 Windows/10\r\n",
-		})
-	cfg := loadConfig(t, "tunnels:\n  task: { type: ecs, cluster: c, service: s, container: app, forwards: [\"35432:db:5432\"] }\n")
-	rs := runDoctor(h, cfg, nil, closed)
-	if r := find(t, rs, "実行環境"); !hasLine(r, "hashigo のモード relay") || !hasLine(r, "networkingMode=nat") {
-		t.Errorf("実行環境 = %+v", r)
-	}
-	if r := find(t, rs, "aws と session-manager-plugin"); r.Level != Fail || !hasLine(r, "aws-cli/2.17.0") || !hasLine(r, "session-manager-plugin が見つかりません") {
-		t.Errorf("aws = %+v", r)
-	}
-	if r := find(t, rs, "socat（relay モード）"); r.Level != Fail {
-		t.Errorf("socat = %+v", r)
-	}
-	if r := find(t, rs, "ECS / SSM × relay"); r.Level != Fail || !hasLine(r, "mirrored") {
-		t.Errorf("ECS × relay = %+v", r)
-	}
-	if r := find(t, rs, "ssh"); r.Level != NA {
-		t.Errorf("ssh トンネルが無ければ対象外: %+v", r)
 	}
 }
 

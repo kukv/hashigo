@@ -40,9 +40,7 @@ func (r *Result) line(l Level, format string, args ...any) {
 
 func ok(title string) Result { return Result{Level: OK, Title: title} }
 
-func na(title string, lines ...string) Result {
-	return Result{Level: NA, Title: title, Lines: lines}
-}
+func na(title string) Result { return Result{Level: NA, Title: title} }
 
 // Env は確認に使う入力。
 type Env struct {
@@ -54,28 +52,22 @@ type Env struct {
 }
 
 type checker struct {
-	ctx     context.Context
-	e       Env
-	mode    string // WSL のモード（WSL でなければ ""）
-	modeErr error
+	ctx context.Context
+	e   Env
 }
 
 // Run は確認項目を仕様の番号順に実行する。
 func Run(ctx context.Context, e Env) []Result {
 	c := &checker{ctx: ctx, e: e}
-	c.mode, c.modeErr = e.Host.ResolveWSLMode(ctx, "")
 	return []Result{
 		c.platform(),      // 1
 		c.ssh(),           // 2
 		c.aws(),           // 3
 		c.profiles(),      // 4
-		c.socat(),         // 5
-		c.ports(),         // 6
-		c.configPaths(),   // 7
-		c.identityFiles(), // 8
-		c.hosts(),         // 9
-		c.lanExposure(),   // 10
-		c.ecsRelay(),      // 11
+		c.ports(),         // 5
+		c.configPaths(),   // 6
+		c.identityFiles(), // 7
+		c.hosts(),         // 8
 	}
 }
 

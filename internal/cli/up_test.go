@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -267,73 +266,4 @@ groups:
 	if len(got) != 1 || got[0] != "true sts get-caller-identity --profile p1 --region ap-northeast-1" {
 		t.Errorf("SSM でも同じプロファイルの事前認証は1回だけ、端末につないで行う: %v", got)
 	}
-}
-
-func TestWarnExposed(t *testing.T) {
-	called := false
-	h := wslHost(t, nil)
-	h.Run = funcRunner(func(string, []string) ([]byte, error) {
-		called = true
-		return []byte("0.0.0.0 15432\r\n172.29.16.1 16379\r\n"), nil
-	})
-	a := &app{d: Deps{Host: h}}
-	var out bytes.Buffer
-	a.warnExposed(context.Background(), &out, []builtUnit{
-		{Bin: "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe", Ports: []int{15432, 16379}},
-		{Bin: "/usr/bin/ssh", Ports: []int{9}},
-	}, 0)
-	if s := out.String(); !strings.Contains(s, "ポート 15432 が 0.0.0.0 で待ち受けています") || strings.Contains(s, "16379") {
-		t.Errorf("出力 = %s", s)
-	}
-	if !called {
-		t.Error("Windows のバイナリを使うなら PowerShell を呼ぶ")
-	}
-}
-
-func TestWarnExposedSkipsWhenNoWindowsBinary(t *testing.T) {
-	h := wslHost(t, nil)
-	h.Run = funcRunner(func(name string, _ []string) ([]byte, error) {
-		t.Errorf("Windows のバイナリが無ければ何も実行しない: %s", name)
-		return nil, nil
-	})
-	a := &app{d: Deps{Host: h}}
-	var out bytes.Buffer
-	a.warnExposed(context.Background(), &out, []builtUnit{{Bin: "/usr/bin/ssh", Ports: []int{15432}}}, 0)
-	if out.Len() != 0 {
-		t.Errorf("出力 = %s", out.String())
-	}
-}
-
-func TestCleanupWindowsAfterUp(t *testing.T) {
-	var killed []string
-	h := wslHost(t, nil)
-	h.Run = funcRunner(func(name string, args []string) ([]byte, error) {
-		switch name {
-		case "powershell.exe":
-			return []byte("100\tssh.exe\tssh.exe -L 127.0.0.1:15432:db:5432 -- x\r\n200\tssh.exe\tssh.exe -L 127.0.0.1:9:db:5432 -- y\r\n"), nil
-		case "taskkill.exe":
-			killed = append(killed, args[2])
-			return nil, nil
-		}
-		return nil, fmt.Errorf("想定外: %s", name)
-	})
-	a := &app{d: Deps{Host: h}}
-	var out bytes.Buffer
-	a.cleanupWindows(&out, []builtUnit{
-		{Bin: "/mnt/c/WINDOWS/System32/OpenSSH/ssh.exe", Ports: []int{15432}},
-		{Bin: "/usr/bin/ssh", Ports: []int{9}},
-	})
-	if len(killed) != 1 || killed[0] != "100" {
-		t.Errorf(".exe を使ったトンネルのポートだけを片付ける: %v", killed)
-	}
-	if !strings.Contains(out.String(), "Windows 側に残っていた ssh.exe (pid 100) を終了しました") {
-		t.Errorf("出力 = %s", out.String())
-	}
-
-	plain := testHost(t)
-	plain.Run = funcRunner(func(name string, _ []string) ([]byte, error) {
-		t.Errorf("WSL でなければ何も実行しない: %s", name)
-		return nil, nil
-	})
-	(&app{d: Deps{Host: plain}}).cleanupWindows(&out, []builtUnit{{Bin: "/usr/bin/ssh", Ports: []int{1}}})
 }

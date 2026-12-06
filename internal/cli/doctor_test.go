@@ -13,7 +13,7 @@ func TestDoctorCmd(t *testing.T) {
 	h.Run = mapRunner{"/usr/bin/ssh -V": "OpenSSH_9.6p1\n"}
 	p := writeConfig(t, "tunnels:\n  db: { host: ap, forwards: [\"1:db:5432\"] }\n")
 	code, out, errOut := runWith(t, h, "doctor", "--config", p)
-	if code != 0 || !strings.Contains(out, "✓ ssh") || !strings.Contains(out, "- socat（relay モード）: 対象外") {
+	if code != 0 || !strings.Contains(out, "✓ ssh") || !strings.Contains(out, "- aws と session-manager-plugin: 対象外") {
 		t.Fatalf("code=%d\n%s\n%s", code, out, errOut)
 	}
 
