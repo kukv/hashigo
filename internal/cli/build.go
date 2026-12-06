@@ -39,7 +39,7 @@ func (b builtUnit) unit() supervisor.Unit {
 
 // buildUnits はトンネルごとにドライバを組み立てる。2つ目の戻り値は WSL のモード（WSL でなければ ""）。
 func (a *app) buildUnits(ctx context.Context, cfg *config.Config, tunnels []*config.Tunnel) ([]builtUnit, string, error) {
-	mode, err := a.d.Host.ResolveWSLMode(ctx, cfg.WSLMode)
+	mode, err := a.d.Host.ResolveWSLMode(ctx, "")
 	if err != nil {
 		return nil, "", err
 	}
@@ -144,12 +144,12 @@ func (b *builder) aws(ctx context.Context, u *builtUnit, t *config.Tunnel, eff c
 	return nil
 }
 
-func (a *app) describeEnv(ctx context.Context, cfg *config.Config) string {
+func (a *app) describeEnv(ctx context.Context) string {
 	h := a.d.Host
 	if !h.IsWSL() {
 		return h.GOOS
 	}
-	mode, err := h.ResolveWSLMode(ctx, cfg.WSLMode)
+	mode, err := h.ResolveWSLMode(ctx, "")
 	if err != nil {
 		mode = "不明"
 	}

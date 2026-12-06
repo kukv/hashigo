@@ -101,7 +101,7 @@ tunnels:
 `, "linux", "type: ssm では host / via を書けません"},
 		{"ssm に ssh_config", `
 tunnels:
-  t1: { type: ssm, target: i-0123abcd, ssh_config: wsl, forwards: ["15432:db:5432"] }
+  t1: { type: ssm, target: i-0123abcd, ssh_config: /x/config, forwards: ["15432:db:5432"] }
 `, "linux", "ssh_config は type: ssh でだけ使えます"},
 		{"ssm の bind", `
 tunnels:
@@ -119,18 +119,14 @@ tunnels:
 defaults:
   keepalive: 500ms
 `, "linux", "keepalive は 30s のような 1 秒以上の時間で書きます"},
-		{"Windows ネイティブの ssh_config: wsl", `
-defaults:
-  ssh_config: wsl
-`, "windows", "Windows ネイティブでは ssh_config: wsl は使えません"},
+		{"ssh_config: windows（Linux）", "defaults:\n  ssh_config: windows\n", "linux", "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください"},
+		{"ssh_config: windows（Windows ネイティブ）", "defaults:\n  ssh_config: windows\n", "windows", "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください"},
+		{"aws_config: wsl", "defaults:\n  aws_config: wsl\n", "linux", "aws_config: windows / wsl は廃止しました。auto かパスで指定してください"},
+		{"環境の ssh_config: wsl", "environments:\n  prod:\n    ssh_config: wsl\n", "linux", "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください"},
 		{"存在しないグループのメンバー", `
 groups:
   g: [x]
 `, "linux", `グループのメンバー "x" が見つかりません`},
-		{"不正な wsl.mode", `
-wsl:
-  mode: bridge
-`, "linux", "wsl.mode は auto / mirrored / relay / native のいずれかです"},
 		{"hosts の host が - 始まり", `
 hosts:
   h: { host: "-oProxyCommand=id" }

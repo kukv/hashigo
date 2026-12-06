@@ -15,13 +15,12 @@ type loader struct {
 	data        map[string][]byte // ファイルごとの内容（位置の特定に使う）
 	problems    Problems
 	hasDefaults bool
-	hasWSL      bool
 	stack       []string        // 読み込み中のファイル（ループ検出用）
 	seen        map[string]bool // 読み込み済みのファイル
 }
 
 // Load は設定ファイルを読み込み、正規化して返す。問題があれば Problems を返す。
-// goos は検証に使う OS 名（runtime.GOOS と同じ値）。
+// goos は現在は検証に使っていない（呼び出し側の互換のため残している）。
 func Load(path, goos string) (*Config, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -30,7 +29,7 @@ func Load(path, goos string) (*Config, error) {
 	l := &loader{cfg: newConfig(), data: map[string][]byte{}, seen: map[string]bool{}}
 	l.loadFile(abs, Source{})
 	if len(l.problems) == 0 {
-		l.problems = append(l.problems, validate(l.cfg, goos)...)
+		l.problems = append(l.problems, validate(l.cfg)...)
 	}
 	if len(l.problems) > 0 {
 		return nil, l.finish()
@@ -103,17 +102,6 @@ func (l *loader) merge(file string, r *rawFile) {
 			}
 		}
 	}
-	if r.WSL != nil {
-		src := Source{File: file, Path: []any{"wsl"}}
-		if l.hasWSL {
-			l.problemf(src, "wsl は %s でも定義されています", l.cfg.wslSrc.File)
-		} else {
-			l.hasWSL = true
-			l.cfg.wslSrc = src
-			l.cfg.WSLMode = r.WSL.Mode
-		}
-	}
-
 	root := l.cfg.Envs[""]
 	for name, h := range r.Hosts {
 		l.addHost(root, name, h, Source{File: file, Path: []any{"hosts", name}})

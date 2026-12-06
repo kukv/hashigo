@@ -63,7 +63,7 @@ type checker struct {
 // Run は確認項目を仕様の番号順に実行する。
 func Run(ctx context.Context, e Env) []Result {
 	c := &checker{ctx: ctx, e: e}
-	c.mode, c.modeErr = e.Host.ResolveWSLMode(ctx, e.Config.WSLMode)
+	c.mode, c.modeErr = e.Host.ResolveWSLMode(ctx, "")
 	return []Result{
 		c.platform(),      // 1
 		c.ssh(),           // 2

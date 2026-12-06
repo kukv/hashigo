@@ -4,21 +4,19 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 )
 
 type validator struct {
 	c        *Config
-	goos     string
 	problems []Problem
 }
 
 type kv struct{ k, v string }
 
-func validate(c *Config, goos string) []Problem {
-	v := &validator{c: c, goos: goos}
+func validate(c *Config) []Problem {
+	v := &validator{c: c}
 	v.names()
 	v.settings()
 	v.hosts()
@@ -64,9 +62,6 @@ func (v *validator) names() {
 }
 
 func (v *validator) settings() {
-	if m := v.c.WSLMode; m != "" && !slices.Contains([]string{"auto", "mirrored", "relay", "native"}, m) {
-		v.add(v.c.wslSrc.child("mode"), "wsl.mode は auto / mirrored / relay / native のいずれかです: %q", m)
-	}
 	v.checkSettings(v.c.defaultsSrc, v.c.Defaults)
 	for _, e := range v.c.Envs {
 		if e.Name != "" {
@@ -84,13 +79,12 @@ func (v *validator) checkSettings(src Source, s Settings) {
 			v.add(src.child("keepalive"), "keepalive は 30s のような 1 秒以上の時間で書きます: %q", s.Keepalive)
 		}
 	}
-	if v.goos == "windows" {
-		if s.SSHConfig == "wsl" {
-			v.add(src.child("ssh_config"), "Windows ネイティブでは ssh_config: wsl は使えません。パスで指定します")
-		}
-		if s.AWSConfig == "wsl" {
-			v.add(src.child("aws_config"), "Windows ネイティブでは aws_config: wsl は使えません。パスで指定します")
-		}
+	// WSL 対応を廃止したので、windows / wsl は値として受け付けない。
+	if s.SSHConfig == "windows" || s.SSHConfig == "wsl" {
+		v.add(src.child("ssh_config"), "ssh_config: windows / wsl は廃止しました。auto かパスで指定してください")
+	}
+	if s.AWSConfig == "windows" || s.AWSConfig == "wsl" {
+		v.add(src.child("aws_config"), "aws_config: windows / wsl は廃止しました。auto かパスで指定してください")
 	}
 }
 

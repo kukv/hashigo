@@ -28,7 +28,7 @@ func (a *app) cmdCmd() *cobra.Command {
 				return err
 			}
 			w := c.OutOrStdout()
-			_, _ = fmt.Fprintf(w, "# 実行環境: %s\n", a.describeEnv(ctx, cfg))
+			_, _ = fmt.Fprintf(w, "# 実行環境: %s\n", a.describeEnv(ctx))
 			for _, u := range units {
 				if u.Type == "ecs" || u.Type == "ssm" {
 					_, _ = fmt.Fprintf(w, "# %s  aws=%s  aws_config=%s  profile=%s\n", u.ID, u.Bin, u.Config, u.Profile)
