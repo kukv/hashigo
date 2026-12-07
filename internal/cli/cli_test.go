@@ -196,13 +196,15 @@ func TestConfigLanguageSwitchesLanguage(t *testing.T) {
 func TestInvalidConfigLanguageFallsBackToLocale(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(language.English) })
 
-	p := writeConfig(t, "language: de\n")
-	var errOut bytes.Buffer
-	d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &errOut, Locale: "en_US.UTF-8"}
-	if code := Run(context.Background(), d, []string{"validate", "--config", p}); code != 1 {
-		t.Fatalf("code=%d", code)
-	}
-	if want := `language must be en or ja: "de"`; !strings.Contains(errOut.String(), want) {
-		t.Errorf("stderr = %q, want %q を含む", errOut.String(), want)
+	for _, v := range []string{"de", "ja-JP", "JA"} {
+		p := writeConfig(t, "language: "+v+"\n")
+		var errOut bytes.Buffer
+		d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &errOut, Locale: "en_US.UTF-8"}
+		if code := Run(context.Background(), d, []string{"validate", "--config", p}); code != 1 {
+			t.Fatalf("%s: code=%d", v, code)
+		}
+		if want := `language must be en or ja: "` + v + `"`; !strings.Contains(errOut.String(), want) {
+			t.Errorf("%s: stderr = %q, want %q を含む", v, errOut.String(), want)
+		}
 	}
 }
