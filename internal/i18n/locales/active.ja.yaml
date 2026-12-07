@@ -1,0 +1,3 @@
+cli:
+  error_prefix:
+    other: "エラー:"

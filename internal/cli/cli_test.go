@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/text/language"
+
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 )
 
@@ -143,5 +146,34 @@ func TestShellJoin(t *testing.T) {
 	}
 	if got := shellJoin([]string{"[::1]:8080:host:80"}); got != `'[::1]:8080:host:80'` {
 		t.Errorf("IPv6 は quote される: %s", got)
+	}
+}
+
+// プロセスの LANG / LC_ALL ではなく、Deps.Locale だけで言語を決める。
+func TestRunIgnoresProcessLocaleWhenDepsLocaleEmpty(t *testing.T) {
+	t.Setenv("LANG", "ja_JP.UTF-8")
+	t.Setenv("LC_ALL", "ja_JP.UTF-8")
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	Run(context.Background(), Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}}, []string{"version"})
+	if got := i18n.Current(); got != language.English {
+		t.Errorf("Current = %v, want English", got)
+	}
+}
+
+// 前の Run の言語を引きずらない。
+func TestRunResetsLanguageEachTime(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}, Locale: "ja_JP.UTF-8"}
+	Run(context.Background(), d, []string{"version"})
+	if got := i18n.Current(); got != language.Japanese {
+		t.Errorf("Current = %v, want Japanese", got)
+	}
+
+	d.Locale = ""
+	Run(context.Background(), d, []string{"version"})
+	if got := i18n.Current(); got != language.English {
+		t.Errorf("Current = %v, want English", got)
 	}
 }

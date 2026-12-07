@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kukv/hashigo/internal/config"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 )
 
@@ -21,6 +22,7 @@ type Deps struct {
 	Stderr    io.Writer
 	IsTTY     func() bool // stdin が端末か（protected の確認に使う）
 	StdoutTTY func() bool // stdout が色を出せる端末か。nil なら端末ではない
+	Locale    string      // OS のロケール（例: ja_JP.UTF-8）。空なら英語
 }
 
 type app struct {
@@ -31,6 +33,7 @@ type app struct {
 
 // Run はコマンドを実行し、終了コードを返す。
 func Run(ctx context.Context, d Deps, args []string) int {
+	i18n.SetLanguage(i18n.Resolve("", d.Locale))
 	a := &app{d: d}
 	root := &cobra.Command{
 		Use:           "hashigo",
