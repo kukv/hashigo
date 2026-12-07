@@ -47,7 +47,9 @@ type Run struct {
 	// StartToken は残骸の判定に使うプロセスの起動識別子。空なら StartedAt で判定する。
 	StartToken string `json:"start_token,omitempty"`
 	Config     string `json:"config"`
-	Slots      []Slot `json:"slots"`
+	// Log は up -d で起動したときのログファイル。空ならフォアグラウンドの up。
+	Log   string `json:"log,omitempty"`
+	Slots []Slot `json:"slots"`
 }
 
 // File は状態ファイル1つ。複数の goroutine から Write してよい。

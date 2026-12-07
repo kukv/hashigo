@@ -70,6 +70,8 @@ Windows 側の鍵を使うときの手順です。WSL の端末で、interop 経
 | 7-2 | `up` を Ctrl-C で止める | `ssh.exe` が残らない | |
 | 7-3 | タスクマネージャーで `hashigo.exe` を強制終了する | Job Object により、`ssh.exe`（ProxyJump の子も含む）が残らない | |
 | 7-4 | `%LOCALAPPDATA%\hashigo\run\` を見る | `up` 中は `<pid>.json` があり、終了すると消える | |
+| 7-5 | `hashigo up -d <対象>` を実行し、PowerShell のウィンドウを閉じる | ウィンドウ（コンソール）が新しく開かない。閉じたあとも `status` が `up` | |
+| 7-6 | `hashigo logs -f <対象>` を実行し、別のウィンドウで `hashigo down` を実行する | `logs -f` が終わる。`ssh.exe` が残らず、`run\<pid>.json` が消え、`log\<pid>.log` は残る | |
 
 ## 8. macOS
 
@@ -77,3 +79,4 @@ Windows 側の鍵を使うときの手順です。WSL の端末で、interop 経
 |---|---|---|---|
 | 8-1 | `hashigo up`、`status`、`doctor` を実行する | 動く。状態ファイルは `~/.local/state/hashigo/run/` | |
 | 8-2 | `up` を `kill -9` で止めてから `status` を実行する | 残骸と判定されて削除される（`sysctl kern.proc.pid` で起動時刻を比べる） | |
+| 8-3 | `hashigo up -d <対象>` を実行して端末を閉じ、新しい端末で `status`、`logs`、`down` を実行する | 端末を閉じても `up`。`down` のあと `ssh` が残らない | |

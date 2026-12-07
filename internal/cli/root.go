@@ -26,6 +26,7 @@ type Deps struct {
 type app struct {
 	d          Deps
 	configPath string
+	logPath    string // up -d で起動された子のとき、出力を書くログファイル
 }
 
 // Run はコマンドを実行し、終了コードを返す。
@@ -42,11 +43,11 @@ func Run(ctx context.Context, d Deps, args []string) int {
 	root.SetIn(d.Stdin)
 	root.SetOut(d.Stdout)
 	root.SetErr(d.Stderr)
-	root.AddCommand(newVersionCmd(), a.validateCmd(), a.cmdCmd(), a.upCmd(), a.statusCmd(), a.doctorCmd())
+	root.AddCommand(newVersionCmd(), a.validateCmd(), a.cmdCmd(), a.upCmd(), a.downCmd(), a.logsCmd(), a.statusCmd(), a.doctorCmd())
 
 	if err := root.ExecuteContext(ctx); err != nil {
 		if !errors.Is(err, errQuiet) {
-			printError(d.Stderr, err)
+			printError(a.d.Stderr, err) // up -d の子ではログファイルに書く
 		}
 		return 1
 	}

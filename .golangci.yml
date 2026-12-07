@@ -147,6 +147,12 @@ linters:
         linters:
           - gosec
         text: "G304"
+      # up -d は自分自身（os.Executable）を、受け取った対象とともに argv として再実行する。
+      # 開くログは LogDir で決めた本人の場所にある <pid>.log と、状態ファイルに記録したその場所である。
+      - path: internal/cli/daemon\.go
+        linters:
+          - gosec
+        text: "G204|G304"
 
 issues:
   max-issues-per-linter: 0

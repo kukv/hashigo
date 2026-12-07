@@ -136,6 +136,9 @@ hashigo up dev                   # every tunnel of an environment
 hashigo up dev prod              # several at once
 hashigo up dev.db                # one tunnel of an environment
 hashigo up all-db --yes          # skip the confirmation for protected environments
+hashigo up -d dev                # start in the background
+hashigo logs -f dev              # follow the output of a background up
+hashigo down dev                 # stop the background up that runs dev (all of them without a target)
 hashigo status                   # show the state (exit code 0 when everything is up)
 hashigo doctor                   # check the environment and the configuration
 hashigo version
@@ -151,6 +154,17 @@ seconds it checks that the local ports accept connections and reports `unhealthy
 do not. Ctrl-C, SIGTERM or closing the terminal stops every
 process it started.
 
+`up -d` runs the pre-start checks (the protected confirmation and the port check), starts
+hashigo again in the background, prints its pid and log file, and returns. Closing the
+terminal does not stop it. Each background `up` writes its own log
+(`~/.local/state/hashigo/log/<pid>.log`, `%LOCALAPPDATA%\hashigo\log\<pid>.log` on
+Windows). Logs are not rotated and `down` keeps them; the next `up -d` deletes logs of
+finished runs that were not written to for 7 days. `down` stops every background `up` that
+runs one of the given tunnels, as a whole (other tunnels of the same `up` stop too); it
+never stops a foreground `up`. `logs` prints the log of running background `up`s, and `-f`
+follows it until the `up` ends or Ctrl-C. Read the logs of finished runs from the directory
+above. ssh runs with `BatchMode=yes`, so keep key passphrases in ssh-agent.
+
 `status` shows the state of each tunnel, its reconnect count and its last error, from the
 state files that `up` writes (`~/.local/state/hashigo/run/`, `%LOCALAPPDATA%\hashigo\run\`
 on Windows) and a TCP check. State files are kept per OS, so `hashigo status` on WSL and
@@ -165,7 +179,8 @@ available, and checks port conflicts, the config files actually read, key files 
 | Stabilization (current) | Reconnect with backoff, health checks, `status`, `doctor`, ECS / EC2 (SSM) forwards, WSL relay mode, `ssh_config` / `aws_config` switching, Windows native |
 | WSL simplification | Removed the relay mode and driving Windows binaries from WSL; WSL runs as the Linux build |
 | AWS removal | Removed ECS / EC2 (SSM) forwards and the `aws` / `aws_config` settings; hashigo handles SSH tunnels only |
-| Extensions | `up -d` / `down` / `logs`, `-R` and `-D` forwards, shell completion |
+| Background runs | `up -d` / `down` / `logs` |
+| Extensions | `-R` and `-D` forwards, shell completion |
 
 The details are in the
 [design document](docs/superpowers/specs/2026-10-23-hashigo-design.md).
