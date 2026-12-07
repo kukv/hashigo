@@ -124,6 +124,9 @@ Forwards listen on `127.0.0.1` unless you give an address. `hashigo validate` re
 every problem with `file:line:col`: unknown keys, missing references, `via` cycles, and
 local ports used twice across all environments.
 
+ECS / SSM tunnels have been removed. Leftover keys such as `cluster`, `profile` and `aws`
+are reported as `unknown field`, and `type: ecs` / `type: ssm` as a removed type.
+
 Keep a `hashigo.yaml` with real host names out of shared repositories.
 
 ## Usage
