@@ -14,13 +14,14 @@ import (
 
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/state"
 )
 
 func (a *app) statusCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "status [対象...]",
-		Short:             "トンネルの状態を表示する（全部 up なら終了コード 0）",
+		Use:               "status [" + i18n.T("cli.arg.targets") + "]",
+		Short:             i18n.T("cli.short.status"),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			cfg, _, err := a.load()
@@ -49,7 +50,7 @@ func (a *app) statusCmd() *cobra.Command {
 				cells[i] = []cell{envCell, {Text: r.Tunnel}, {Text: r.Ports}, {Text: r.State}, {Text: strconv.Itoa(r.Reconnects)}, {Text: r.LastError}}
 				allUp = allUp && r.State == "up"
 			}
-			renderTable(c.OutOrStdout(), []string{"環境", "トンネル", "ポート", "状態", "再接続", "最終エラー"}, cells)
+			renderTable(c.OutOrStdout(), []string{i18n.T("cli.status.env"), i18n.T("cli.status.tunnel"), i18n.T("cli.status.ports"), i18n.T("cli.status.state"), i18n.T("cli.status.reconnects"), i18n.T("cli.status.last_error")}, cells)
 			if !allUp {
 				return errQuiet
 			}
@@ -89,9 +90,9 @@ func statusRows(cfg *config.Config, tunnels []*config.Tunnel, runs []state.Run, 
 				open = open || dial(l.DialAddr())
 			}
 			r := base
-			r.Ports, r.State = strings.Join(ports, ","), "停止"
+			r.Ports, r.State = strings.Join(ports, ","), i18n.T("cli.status.stopped")
 			if open {
-				r.State = "hashigo 外のプロセスが使用中"
+				r.State = i18n.T("cli.status.external")
 			}
 			rows = append(rows, r)
 			continue
@@ -136,13 +137,13 @@ func slotState(s state.Slot, dial func(string) bool, now time.Time) string {
 			return "backoff"
 		}
 		secs := max(0, int(math.Ceil(s.NextRetryAt.Sub(now).Seconds())))
-		return fmt.Sprintf("backoff (次回 %ds 後)", secs)
+		return i18n.Tf("cli.status.backoff", map[string]any{"Seconds": secs})
 	case state.Failed:
 		return "failed: " + oneLine(s.LastError)
 	case state.Starting:
 		return "starting"
 	case state.Stopped:
-		return "停止"
+		return i18n.T("cli.status.stopped")
 	}
 	return "unhealthy"
 }

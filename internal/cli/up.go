@@ -19,6 +19,7 @@ import (
 
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 	"github.com/kukv/hashigo/internal/supervisor"
@@ -27,8 +28,8 @@ import (
 func (a *app) upCmd() *cobra.Command {
 	var yes, detach, daemonChild bool
 	c := &cobra.Command{
-		Use:               "up <対象...>",
-		Short:             "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）",
+		Use:               "up <" + i18n.T("cli.arg.targets") + ">",
+		Short:             i18n.T("cli.short.up"),
 		Args:              cobra.MinimumNArgs(1),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
@@ -45,9 +46,9 @@ func (a *app) upCmd() *cobra.Command {
 			return a.up(ctx, c, args, yes)
 		},
 	}
-	c.Flags().BoolVarP(&yes, "yes", "y", false, "protected 環境の確認を省略する")
-	c.Flags().BoolVarP(&detach, "detach", "d", false, "バックグラウンドで起動する（止めるのは down、出力は logs）")
-	c.Flags().BoolVar(&daemonChild, daemonChildFlag, false, "up -d が起動した子として動く（内部用）")
+	c.Flags().BoolVarP(&yes, "yes", "y", false, i18n.T("cli.flag.yes"))
+	c.Flags().BoolVarP(&detach, "detach", "d", false, i18n.T("cli.flag.detach"))
+	c.Flags().BoolVar(&daemonChild, daemonChildFlag, false, i18n.T("cli.flag.daemon_child"))
 	_ = c.Flags().MarkHidden(daemonChildFlag)
 	return c
 }
@@ -74,7 +75,7 @@ func (a *app) prepareUp(args []string, yes bool) (string, []supervisor.Unit, err
 		return "", nil, err
 	}
 	if len(tunnels) == 0 {
-		return "", nil, errors.New("起動するトンネルがありません")
+		return "", nil, errors.New(i18n.T("cli.up.no_tunnels"))
 	}
 	built, err := a.buildUnits(cfg, tunnels)
 	if err != nil {
@@ -111,15 +112,15 @@ func (a *app) confirmProtected(cfg *config.Config, tunnels []*config.Tunnel, yes
 	sort.Strings(envs)
 	names := strings.Join(envs, ", ")
 	if !a.d.IsTTY() {
-		return fmt.Errorf("%s は protected です。端末から実行して確認に答えるか、--yes を付けてください", names)
+		return errors.New(i18n.Tf("cli.up.protected_non_tty", map[string]any{"Names": names}))
 	}
-	_, _ = fmt.Fprintf(a.d.Stderr, "%s は protected です。起動しますか? [y/N] ", names)
+	_, _ = fmt.Fprint(a.d.Stderr, i18n.Tf("cli.up.protected_prompt", map[string]any{"Names": names}))
 	line, _ := bufio.NewReader(a.d.Stdin).ReadString('\n')
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "y", "yes":
 		return nil
 	}
-	return errors.New("起動を取りやめました")
+	return errors.New(i18n.T("cli.up.cancelled"))
 }
 
 // runAlive は状態ファイルの up がまだ動いているかを返す。start_token があればそれで、無ければ started_at で比べる。
@@ -166,24 +167,24 @@ func checkPorts(tunnels []*config.Tunnel, runs []state.Run) error {
 			if !dialOK(l.DialAddr()) {
 				continue
 			}
-			owner := "hashigo 外のプロセス"
+			owner := i18n.T("cli.up.owner_external")
 			if r, s, ok := state.FindPort(runs, l.String()); ok {
-				owner = fmt.Sprintf("%s（pid %d の up）", s.Tunnel, r.PID)
+				owner = i18n.Tf("cli.up.owner_run", map[string]any{"Tunnel": s.Tunnel, "PID": r.PID})
 			}
-			busy = append(busy, fmt.Sprintf("%s の %s → %s", t.ID(), l.String(), owner))
+			busy = append(busy, i18n.Tf("cli.up.port_busy", map[string]any{"Tunnel": t.ID(), "Addr": l.String(), "Owner": owner}))
 		}
 	}
 	if len(busy) == 0 {
 		return nil
 	}
-	return fmt.Errorf("ローカルポートが使用中のため起動しません:\n  %s", strings.Join(busy, "\n  "))
+	return errors.New(i18n.Tf("cli.up.ports_busy", map[string]any{"List": strings.Join(busy, "\n  ")}))
 }
 
 // attachState は状態ファイルを用意する。started_at には、残骸の判定と同じ StartTime の値を書く（R6）。
 func (a *app) attachState(w io.Writer, sup *supervisor.Supervisor, configPath string) {
 	dir, err := a.d.Host.StateDir()
 	if err != nil {
-		_, _ = fmt.Fprintf(w, "警告: 状態ファイルを使えません: %v\n", err)
+		_, _ = fmt.Fprintln(w, i18n.Tf("cli.up.state_file_warning", map[string]any{"Error": err.Error()}))
 		return
 	}
 	pid := os.Getpid()

@@ -1,6 +1,104 @@
 cli:
   error_prefix:
     other: "エラー:"
+  short:
+    root:
+      other: "多段 SSH のポートフォワードをまとめて起動・停止・監視する"
+    version:
+      other: "バージョンを表示する"
+    validate:
+      other: "設定ファイルの構文と参照を検証する"
+    cmd:
+      other: "生成される ssh コマンドを表示する（接続はしない）"
+    up:
+      other: "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）"
+    down:
+      other: "バックグラウンドの up を止める（対象のトンネルを含む up を丸ごと止める）"
+    logs:
+      other: "バックグラウンドの up の出力を表示する"
+    status:
+      other: "トンネルの状態を表示する（全部 up なら終了コード 0）"
+    doctor:
+      other: "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）"
+  flag:
+    config:
+      other: "設定ファイルのパス"
+    yes:
+      other: "protected 環境の確認を省略する"
+    detach:
+      other: "バックグラウンドで起動する（止めるのは down、出力は logs）"
+    daemon_child:
+      other: "up -d が起動した子として動く（内部用）"
+    follow:
+      other: "新しい出力を待って表示し続ける（up が終わるか Ctrl-C で終了）"
+  arg:
+    targets:
+      other: "対象..."
+  cmd:
+    environment:
+      other: "実行環境: {{.OS}}"
+  build:
+    unknown:
+      other: "(不明)"
+  daemon:
+    exe_not_found:
+      other: "hashigo の実行ファイルの場所が分かりません"
+    start_failed:
+      other: "バックグラウンドの up を起動できません"
+    started:
+      other: "バックグラウンドで起動しました（pid {{.PID}}）\nログ: {{.Log}}"
+    exited_early:
+      other: "バックグラウンドの up が起動直後に終了しました（ログ: {{.Log}}）"
+    start_unconfirmed:
+      other: "バックグラウンドの up（pid {{.PID}}）の起動を確認できません。ログを確かめてください: {{.Log}}"
+    no_runs_to_stop:
+      other: "止めるバックグラウンドの up がありません"
+    stopped:
+      other: "停止しました（pid {{.PID}}）: {{.Tunnels}}"
+    stop_failed:
+      other: "pid {{.PID}} の up を止められません"
+    stop_timeout:
+      other: "pid {{.PID}} の up が {{.Wait}} たっても止まりません"
+    no_live_runs:
+      other: "動いているバックグラウンドの up がありません（終了した up のログ: {{.Dir}}）"
+  up:
+    no_tunnels:
+      other: "起動するトンネルがありません"
+    protected_non_tty:
+      other: "{{.Names}} は protected です。端末から実行して確認に答えるか、--yes を付けてください"
+    protected_prompt:
+      other: "{{.Names}} は protected です。起動しますか? [y/N] "
+    cancelled:
+      other: "起動を取りやめました"
+    owner_external:
+      other: "hashigo 外のプロセス"
+    owner_run:
+      other: "{{.Tunnel}}（pid {{.PID}} の up）"
+    port_busy:
+      other: "{{.Tunnel}} の {{.Addr}} → {{.Owner}}"
+    ports_busy:
+      other: "ローカルポートが使用中のため起動しません:\n  {{.List}}"
+    state_file_warning:
+      other: "警告: 状態ファイルを使えません: {{.Error}}"
+  status:
+    env:
+      other: "環境"
+    tunnel:
+      other: "トンネル"
+    ports:
+      other: "ポート"
+    state:
+      other: "状態"
+    reconnects:
+      other: "再接続"
+    last_error:
+      other: "最終エラー"
+    stopped:
+      other: "停止"
+    external:
+      other: "hashigo 外のプロセスが使用中"
+    backoff:
+      other: "backoff (次回 {{.Seconds}}s 後)"
 
 config:
   language_invalid:

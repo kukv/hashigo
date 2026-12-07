@@ -6,6 +6,7 @@ import (
 	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/driver"
 	"github.com/kukv/hashigo/internal/driver/ssh"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/supervisor"
 )
 
@@ -63,7 +64,7 @@ func (b *builder) ssh(u *builtUnit, t *config.Tunnel, eff config.Effective) erro
 		if eff.SSHConfig != "auto" {
 			return fmt.Errorf("%s: %w", t.ID(), err)
 		}
-		arg, display = "", "(不明)"
+		arg, display = "", i18n.T("cli.build.unknown")
 	}
 	d := ssh.New(ssh.Options{
 		Tunnel: t.ID(), Bin: bin, Route: route, Forwards: t.Forwards, Keepalive: eff.Keepalive, ConfigFile: arg,

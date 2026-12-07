@@ -1,6 +1,104 @@
 cli:
   error_prefix:
     other: "error:"
+  short:
+    root:
+      other: "Start, stop and monitor multi-hop SSH port forwards together"
+    version:
+      other: "Show the version"
+    validate:
+      other: "Validate the config file syntax and references"
+    cmd:
+      other: "Show the generated ssh commands (does not connect)"
+    up:
+      other: "Start tunnels (Ctrl-C stops all, -d runs in the background)"
+    down:
+      other: "Stop a background up (stops the whole up that contains the target tunnels)"
+    logs:
+      other: "Show the output of a background up"
+    status:
+      other: "Show tunnel status (exit code 0 only if all are up)"
+    doctor:
+      other: "Check the environment and config prerequisites (exit code 1 if any fail)"
+  flag:
+    config:
+      other: "path to the config file"
+    yes:
+      other: "skip the confirmation for protected environments"
+    detach:
+      other: "start in the background (stop with down, see output with logs)"
+    daemon_child:
+      other: "run as the child started by up -d (internal)"
+    follow:
+      other: "keep showing new output (ends when up ends or on Ctrl-C)"
+  arg:
+    targets:
+      other: "targets..."
+  cmd:
+    environment:
+      other: "Environment: {{.OS}}"
+  build:
+    unknown:
+      other: "(unknown)"
+  daemon:
+    exe_not_found:
+      other: "cannot find the hashigo executable"
+    start_failed:
+      other: "cannot start the background up"
+    started:
+      other: "Started in the background (pid {{.PID}})\nLog: {{.Log}}"
+    exited_early:
+      other: "the background up exited right after starting (log: {{.Log}})"
+    start_unconfirmed:
+      other: "cannot confirm that the background up (pid {{.PID}}) started; check the log: {{.Log}}"
+    no_runs_to_stop:
+      other: "no background up to stop"
+    stopped:
+      other: "Stopped (pid {{.PID}}): {{.Tunnels}}"
+    stop_failed:
+      other: "cannot stop the up with pid {{.PID}}"
+    stop_timeout:
+      other: "the up with pid {{.PID}} has not stopped after {{.Wait}}"
+    no_live_runs:
+      other: "no background up is running (logs of finished ups: {{.Dir}})"
+  up:
+    no_tunnels:
+      other: "no tunnels to start"
+    protected_non_tty:
+      other: "{{.Names}} is protected; run from a terminal and confirm, or pass --yes"
+    protected_prompt:
+      other: "{{.Names}} is protected. Start it? [y/N] "
+    cancelled:
+      other: "startup cancelled"
+    owner_external:
+      other: "a process outside hashigo"
+    owner_run:
+      other: "{{.Tunnel}} (up pid {{.PID}})"
+    port_busy:
+      other: "{{.Tunnel}}: {{.Addr}} is used by {{.Owner}}"
+    ports_busy:
+      other: "not starting because local ports are in use:\n  {{.List}}"
+    state_file_warning:
+      other: "warning: cannot use the state file: {{.Error}}"
+  status:
+    env:
+      other: "Env"
+    tunnel:
+      other: "Tunnel"
+    ports:
+      other: "Ports"
+    state:
+      other: "State"
+    reconnects:
+      other: "Reconnects"
+    last_error:
+      other: "Last error"
+    stopped:
+      other: "stopped"
+    external:
+      other: "in use by a process outside hashigo"
+    backoff:
+      other: "backoff (next try in {{.Seconds}}s)"
 
 config:
   language_invalid:

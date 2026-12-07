@@ -37,11 +37,11 @@ func Run(ctx context.Context, d Deps, args []string) int {
 	a := &app{d: d}
 	root := &cobra.Command{
 		Use:           "hashigo",
-		Short:         "多段 SSH のポートフォワードをまとめて起動・停止・監視する",
+		Short:         i18n.T("cli.short.root"),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.PersistentFlags().StringVar(&a.configPath, "config", "", "設定ファイルのパス")
+	root.PersistentFlags().StringVar(&a.configPath, "config", "", i18n.T("cli.flag.config"))
 	root.SetArgs(args)
 	root.SetIn(d.Stdin)
 	root.SetOut(d.Stdout)
@@ -58,7 +58,7 @@ func Run(ctx context.Context, d Deps, args []string) int {
 }
 
 // errQuiet は、結果を出力済みで、終了コード 1 だけを返すときのエラー。
-var errQuiet = errors.New("終了コード 1")
+var errQuiet = errors.New("exit status 1")
 
 func printError(w io.Writer, err error) {
 	var multi interface{ Lines() []string }
@@ -68,7 +68,7 @@ func printError(w io.Writer, err error) {
 		}
 		return
 	}
-	_, _ = fmt.Fprintln(w, "エラー:", err)
+	_, _ = fmt.Fprintln(w, i18n.T("cli.error_prefix"), err)
 }
 
 // load は設定ファイルを探して読み込む。

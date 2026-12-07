@@ -6,12 +6,14 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 func (a *app) cmdCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "cmd <対象...>",
-		Short:             "生成される ssh コマンドを表示する（接続はしない）",
+		Use:               "cmd <" + i18n.T("cli.arg.targets") + ">",
+		Short:             i18n.T("cli.short.cmd"),
 		Args:              cobra.MinimumNArgs(1),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
@@ -28,7 +30,7 @@ func (a *app) cmdCmd() *cobra.Command {
 				return err
 			}
 			w := c.OutOrStdout()
-			_, _ = fmt.Fprintf(w, "# 実行環境: %s\n", a.d.Host.GOOS)
+			_, _ = fmt.Fprintf(w, "# %s\n", i18n.Tf("cli.cmd.environment", map[string]any{"OS": a.d.Host.GOOS}))
 			for _, u := range units {
 				_, _ = fmt.Fprintf(w, "# %s  ssh=%s  ssh_config=%s\n", u.ID, u.Bin, u.Config)
 				for _, sp := range u.Driver.Preview() {

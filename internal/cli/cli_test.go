@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -100,7 +101,7 @@ func TestCmdCmd(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d stderr=%s", code, errOut)
 	}
-	want := `# 実行環境: linux
+	want := `# Environment: linux
 # prod-db  ssh=/usr/bin/ssh  ssh_config=/home/u/.ssh/config
 /usr/bin/ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o BatchMode=yes -J ec2-user@bastion.example.com -L 127.0.0.1:15432:db.internal:5432 -L 127.0.0.1:16379:redis.internal:6379 -- admin@10.0.1.10
 # web  ssh=/usr/bin/ssh  ssh_config=/home/u/.ssh/config
@@ -221,5 +222,38 @@ func TestConfigLanguageTranslatesValidationErrors(t *testing.T) {
 	}
 	if want := "host か via のどちらか一方を書きます"; !strings.Contains(errOut.String(), want) {
 		t.Errorf("stderr = %q, want %q を含む", errOut.String(), want)
+	}
+}
+
+// 日本語のロケールなら --help が日本語になり、訳し漏れの ID も残らない。
+func TestHelpInJapanese(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	var out bytes.Buffer
+	d := Deps{Host: testHost(t), Stdout: &out, Stderr: &bytes.Buffer{}, Locale: "ja_JP.UTF-8"}
+	if code := Run(context.Background(), d, []string{"--help"}); code != 0 {
+		t.Fatalf("code=%d", code)
+	}
+	if want := "多段 SSH のポートフォワードをまとめて起動・停止・監視する"; !strings.Contains(out.String(), want) {
+		t.Errorf("stdout = %q, want %q を含む", out.String(), want)
+	}
+	i18n.AssertNoUnresolvedIDs(t, out.String())
+}
+
+// ロケールが空なら --help は英語だけで、訳し漏れの ID も残らない。
+func TestHelpInEnglish(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	japanese := regexp.MustCompile(`[ぁ-んァ-ン一-龥]`)
+	for _, args := range [][]string{{"--help"}, {"up", "--help"}, {"logs", "--help"}, {"down", "--help"}, {"status", "--help"}, {"doctor", "--help"}, {"cmd", "--help"}} {
+		var out bytes.Buffer
+		d := Deps{Host: testHost(t), Stdout: &out, Stderr: &bytes.Buffer{}}
+		if code := Run(context.Background(), d, args); code != 0 {
+			t.Fatalf("%v: code=%d", args, code)
+		}
+		if m := japanese.FindString(out.String()); m != "" {
+			t.Errorf("%v: 英語の出力に日本語 %q が含まれる:\n%s", args, m, out.String())
+		}
+		i18n.AssertNoUnresolvedIDs(t, out.String())
 	}
 }

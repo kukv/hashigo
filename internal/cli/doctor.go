@@ -4,12 +4,13 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kukv/hashigo/internal/doctor"
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 func (a *app) doctorCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "doctor [対象...]",
-		Short:             "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）",
+		Use:               "doctor [" + i18n.T("cli.arg.targets") + "]",
+		Short:             i18n.T("cli.short.doctor"),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()
