@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 type validator struct {
@@ -14,6 +16,7 @@ type validator struct {
 
 func validate(c *Config) []Problem {
 	v := &validator{c: c}
+	v.language()
 	v.names()
 	v.settings()
 	v.hosts()
@@ -25,6 +28,14 @@ func validate(c *Config) []Problem {
 
 func (v *validator) add(src Source, format string, args ...any) {
 	v.problems = append(v.problems, Problem{File: src.File, path: src.Path, Msg: fmt.Sprintf(format, args...)})
+}
+
+func (v *validator) language() {
+	switch v.c.Language {
+	case "", "en", "ja":
+	default:
+		v.add(v.c.languageSrc, "%s", i18n.Tf("config.language_invalid", map[string]any{"Value": v.c.Language}))
+	}
 }
 
 func (v *validator) names() {

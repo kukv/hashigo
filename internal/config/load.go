@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 type loader struct {
@@ -34,6 +36,22 @@ func Load(path string) (*Config, error) {
 		return nil, l.finish()
 	}
 	return l.cfg, nil
+}
+
+// PeekLanguage は設定ファイルの一番上の language の値を返す。
+// 読めない・壊れている・書かれていないときは "" を返す。
+func PeekLanguage(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var r struct {
+		Language string `yaml:"language"`
+	}
+	if err := yaml.Unmarshal(data, &r); err != nil {
+		return ""
+	}
+	return r.Language
 }
 
 func (l *loader) problemf(src Source, format string, args ...any) {
@@ -88,6 +106,15 @@ func (l *loader) loadFile(path string, from Source) {
 }
 
 func (l *loader) merge(file string, r *rawFile) {
+	if r.Language != "" {
+		src := Source{File: file, Path: []any{"language"}}
+		if len(l.cfg.Files) > 1 {
+			l.problemf(src, "%s", i18n.T("config.language_in_include"))
+		} else {
+			l.cfg.Language = r.Language
+			l.cfg.languageSrc = src
+		}
+	}
 	if r.Defaults != nil {
 		src := Source{File: file, Path: []any{"defaults"}}
 		if l.hasDefaults {

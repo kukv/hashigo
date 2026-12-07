@@ -1,3 +1,9 @@
 cli:
   error_prefix:
     other: "error:"
+
+config:
+  language_invalid:
+    other: 'language must be en or ja: "{{.Value}}"'
+  language_in_include:
+    other: "language can only be set in the main config file"

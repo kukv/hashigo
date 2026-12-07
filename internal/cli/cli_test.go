@@ -177,3 +177,32 @@ func TestRunResetsLanguageEachTime(t *testing.T) {
 		t.Errorf("Current = %v, want English", got)
 	}
 }
+
+// 設定ファイルの language が表示言語を決める。
+func TestConfigLanguageSwitchesLanguage(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	p := writeConfig(t, "language: ja\n")
+	d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}}
+	if code := Run(context.Background(), d, []string{"validate", "--config", p}); code != 0 {
+		t.Fatalf("code=%d", code)
+	}
+	if got := i18n.Current(); got != language.Japanese {
+		t.Errorf("Current = %v, want Japanese", got)
+	}
+}
+
+// language が不正なら OS のロケールで決めた言語でそのエラーを出す。
+func TestInvalidConfigLanguageFallsBackToLocale(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	p := writeConfig(t, "language: de\n")
+	var errOut bytes.Buffer
+	d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &errOut, Locale: "en_US.UTF-8"}
+	if code := Run(context.Background(), d, []string{"validate", "--config", p}); code != 1 {
+		t.Fatalf("code=%d", code)
+	}
+	if want := `language must be en or ja: "de"`; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr = %q, want %q を含む", errOut.String(), want)
+	}
+}

@@ -81,11 +81,13 @@ type Group struct {
 // Config は正規化した設定全体。
 type Config struct {
 	Files    []string // 読み込んだファイル（先頭がメイン）
+	Language string   // 表示言語（en / ja）。空なら未指定
 	Defaults Settings
 	Envs     map[string]*Env // キー "" はルート環境
 	Groups   map[string]*Group
 
 	defaultsSrc Source
+	languageSrc Source
 }
 
 func newConfig() *Config {

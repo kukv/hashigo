@@ -14,6 +14,7 @@ type SettingsYAML struct {
 }
 
 type rawFile struct {
+	Language     string               `yaml:"language"`
 	Include      []string             `yaml:"include"`
 	Defaults     *SettingsYAML        `yaml:"defaults"`
 	Hosts        map[string]rawHost   `yaml:"hosts"`

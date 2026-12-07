@@ -1,3 +1,9 @@
 cli:
   error_prefix:
     other: "エラー:"
+
+config:
+  language_invalid:
+    other: 'language は en か ja で書きます: "{{.Value}}"'
+  language_in_include:
+    other: "language はメインの設定ファイルにだけ書けます"

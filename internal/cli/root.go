@@ -77,6 +77,9 @@ func (a *app) load() (*config.Config, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	if l := config.PeekLanguage(p); l != "" {
+		i18n.SetLanguage(i18n.Resolve(l, a.d.Locale))
+	}
 	cfg, err := config.Load(p)
 	return cfg, p, err
 }

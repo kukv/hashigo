@@ -84,7 +84,12 @@ hashigo reads the first file it finds:
 3. `$XDG_CONFIG_HOME/hashigo/config.yaml`, or `~/.config/hashigo/config.yaml` when that
    is unset (on Windows, `%USERPROFILE%\.config\hashigo\config.yaml`)
 
+`language` (`en` or `ja`) sets the display language. It is only allowed at the top of the
+main config file, not in included files. When it is omitted, hashigo uses the first of
+`LC_ALL`, `LC_MESSAGES` and `LANG` that is set, and falls back to English.
+
 ```yaml
+language: en                         # optional: en or ja; must be at the top of the main file
 hosts:
   bastion: { host: bastion.example.com, user: ec2-user }
   inner:   { host: 10.0.1.10, user: admin, via: bastion }   # chain hops with via
