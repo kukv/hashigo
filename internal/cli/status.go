@@ -104,7 +104,7 @@ func statusRows(cfg *config.Config, tunnels []*config.Tunnel, runs []state.Run, 
 	return rows
 }
 
-// slotsOf は id のトンネルのスロットを返す。ローカルポートは一意なので、見つかる up は1つだけ。
+// slotsOf は id のトンネルのスロットを返す。ローカルポートは一意なので、見つかる up は基本1つだけ（remote だけのトンネルは例外）。
 func slotsOf(runs []state.Run, id string) []state.Slot {
 	for _, r := range runs {
 		var out []state.Slot

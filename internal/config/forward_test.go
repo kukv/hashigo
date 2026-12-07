@@ -70,11 +70,19 @@ func TestParseDetailedForwardTypes(t *testing.T) {
 		{"remote", "localhost:3000", "", "remote"},
 		{"socks", "1080", "", "type"},
 		{"dynamic", "", "", "local"},
+		{"remote", "localhost:99999", "8080", "1〜65535"},
 	}
 	for _, c := range bad {
 		if _, err := parseDetailedForward(c.typ, c.local, c.remote); err == nil || !strings.Contains(err.Error(), c.word) {
 			t.Errorf("parseDetailedForward(%q, %q, %q) は %q を含むエラーになるべき: %v", c.typ, c.local, c.remote, c.word, err)
 		}
+	}
+}
+
+func TestParseDetailedForwardRemoteKeyName(t *testing.T) {
+	_, err := parseDetailedForward("remote", "localhost:3000", "a:b:c")
+	if err == nil || !strings.Contains(err.Error(), "remote") || strings.Contains(err.Error(), "local は") {
+		t.Errorf("remote の待ち受けエラーは remote を名指しするべき: %v", err)
 	}
 }
 

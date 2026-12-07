@@ -62,7 +62,7 @@ func ParseForward(s string) (Forward, error) {
 func parseDetailedForward(typ, local, remote string) (Forward, error) {
 	switch ForwardType(typ) {
 	case "", ForwardLocal:
-		bind, port, err := parseListen(local, defaultBind)
+		bind, port, err := parseListen("local", local, defaultBind)
 		if err != nil {
 			return Forward{}, err
 		}
@@ -74,12 +74,12 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 	case ForwardRemote:
 		h, p, err := parseDest(local)
 		if err != nil {
-			return Forward{}, fmt.Errorf("remote の local は 宛先ホスト:宛先ポート の形式で書きます: %q", local)
+			return Forward{}, fmt.Errorf("remote の local が正しくありません: %w", err)
 		}
 		if remote == "" {
 			return Forward{}, fmt.Errorf("remote に remote がありません")
 		}
-		bind, port, err := parseListen(remote, "")
+		bind, port, err := parseListen("remote", remote, "")
 		if err != nil {
 			return Forward{}, err
 		}
@@ -88,7 +88,7 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 		if remote != "" {
 			return Forward{}, fmt.Errorf("dynamic には remote を書けません: %q", remote)
 		}
-		bind, port, err := parseListen(local, defaultBind)
+		bind, port, err := parseListen("local", local, defaultBind)
 		if err != nil {
 			return Forward{}, err
 		}
@@ -98,16 +98,16 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 	}
 }
 
-// parseListen は待ち受け側の ポート番号 か アドレス:ポート を解釈する。アドレスが無ければ defBind を使う。
-func parseListen(s, defBind string) (string, int, error) {
+// parseListen（key は利用者が書いたキー名で、エラー文言に使う）は待ち受け側の ポート番号 か アドレス:ポート を解釈する。アドレスが無ければ defBind を使う。
+func parseListen(key, s, defBind string) (string, int, error) {
 	if s == "" {
-		return "", 0, fmt.Errorf("forwards に local がありません")
+		return "", 0, fmt.Errorf("forwards に %s がありません", key)
 	}
 	bind := defBind
 	if strings.Contains(s, ":") {
 		h, p, err := net.SplitHostPort(s)
 		if err != nil {
-			return "", 0, fmt.Errorf("local は ポート番号 か アドレス:ポート で書きます: %q", s)
+			return "", 0, fmt.Errorf("%s は ポート番号 か アドレス:ポート で書きます: %q", key, s)
 		}
 		if h != "" {
 			bind = h

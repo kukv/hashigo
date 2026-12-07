@@ -344,7 +344,7 @@ func (s *Supervisor) health(ctx context.Context, sl *slot, sp driver.ProcessSpec
 			cur = st.State
 		})
 		switch {
-		case cur == state.Up && prev == state.Starting:
+		case cur == state.Up && prev == state.Starting && len(sp.Ports) > 0:
 			s.out.printf("%s接続を確認しました\n", sl.label)
 		case cur == state.Up && prev == state.Unhealthy:
 			s.out.printf("%s回復しました\n", sl.label)

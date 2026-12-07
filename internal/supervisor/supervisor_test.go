@@ -336,6 +336,9 @@ func TestRemotePortsInSlot(t *testing.T) {
 	}
 	cancel()
 	_ = wait(t, done)
+	if strings.Contains(out.String(), "接続を確認しました") {
+		t.Errorf("ローカルポートが無いのに接続確認を出している: %s", out.String())
+	}
 }
 
 func TestHealthUnhealthyDoesNotKill(t *testing.T) {
