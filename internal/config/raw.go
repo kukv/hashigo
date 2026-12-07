@@ -3,6 +3,9 @@ package config
 import (
 	"errors"
 	"fmt"
+	"strconv"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 // SettingsYAML は継承できるキーの YAML 表現。デコード専用で、パッケージ外からは使わない。
@@ -70,13 +73,13 @@ func (f *rawForward) UnmarshalYAML(unmarshal func(any) error) error {
 			case "remote":
 				remote = fmt.Sprint(val)
 			default:
-				f.Err = fmt.Errorf("forwards に未知のキー %q があります", k)
+				f.Err = errors.New(i18n.Tf("config.forward_unknown_key", map[string]any{"Key": strconv.Quote(k)}))
 				return nil
 			}
 		}
 		f.Forward, f.Err = parseDetailedForward(typ, local, remote)
 	default:
-		f.Err = errors.New("forwards は文字列か {type, local, remote} で書きます")
+		f.Err = errors.New(i18n.T("config.forward_shape"))
 	}
 	return nil
 }

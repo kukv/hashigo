@@ -169,17 +169,17 @@ func TestLoadProblems(t *testing.T) {
 	}
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n")
-	wantProblem(t, ps, "ローカルポート:宛先ホスト:宛先ポート")
-	wantProblem(t, ps, `未知のキー "extra"`)
+	wantProblem(t, ps, "local_port:dest_host:dest_port")
+	wantProblem(t, ps, `unknown key "extra"`)
 	if !strings.Contains(ps[0].String(), "hashigo.yaml:5:") {
 		t.Errorf("forwards の問題は該当行を指す: %s", ps[0].String())
 	}
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n")
-	wantProblem(t, ps, "forwards がありません")
+	wantProblem(t, ps, "forwards is required")
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n")
-	wantProblem(t, ps, "forwards の要素が空です")
+	wantProblem(t, ps, "forwards entry is empty")
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
-	wantProblem(t, ps, "forwards の要素が空です")
+	wantProblem(t, ps, "forwards entry is empty")
 }

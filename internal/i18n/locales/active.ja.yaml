@@ -7,3 +7,79 @@ config:
     other: 'language は en か ja で書きます: "{{.Value}}"'
   language_in_include:
     other: "language はメインの設定ファイルにだけ書けます"
+  forward_format:
+    other: 'forwards は ローカルポート:宛先ホスト:宛先ポート の形式で書きます: {{.Value}}'
+  forward_dest_host_empty:
+    other: 'forwards の宛先ホストが空です: {{.Value}}'
+  forward_remote_missing:
+    other: 'remote に remote がありません'
+  forward_dynamic_remote:
+    other: 'dynamic には remote を書けません: {{.Value}}'
+  forward_type_invalid:
+    other: 'forwards の type は local, remote, dynamic のどれかで書きます: {{.Value}}'
+  forward_key_missing:
+    other: 'forwards に {{.Key}} がありません'
+  forward_listen_format:
+    other: '{{.Key}} は ポート番号 か アドレス:ポート で書きます: {{.Value}}'
+  forward_dest_format:
+    other: '{{.Key}} は 宛先ホスト:宛先ポート の形式で書きます: {{.Value}}'
+  port_invalid:
+    other: 'ポート番号は 1〜65535 の整数で書きます: {{.Value}}'
+  forward_unknown_key:
+    other: 'forwards に未知のキー {{.Key}} があります'
+  forward_shape:
+    other: 'forwards は文字列か {type, local, remote} で書きます'
+  file_not_found:
+    other: '設定ファイルがありません: {{.Path}}'
+  file_not_found_searched:
+    other: '設定ファイルが見つかりません（探した場所: {{.Paths}}）'
+  via_cycle:
+    other: 'via が循環しています: {{.Path}}'
+  via_host_not_found:
+    other: 'via のホスト {{.Name}} が見つかりません'
+  route_via_host_not_found:
+    other: '{{.ID}}: via のホスト {{.Name}} が見つかりません'
+  target_not_found:
+    other: '{{.Name}} に一致する環境・グループ・トンネルがありません'
+  include_loop:
+    other: 'include がループしています: {{.Path}}'
+  file_unreadable:
+    other: '設定ファイルを読めません: {{.Error}}'
+  defaults_duplicate:
+    other: 'defaults は {{.File}} でも定義されています'
+  env_duplicate:
+    other: '環境 {{.Name}} は {{.File}} でも定義されています'
+  group_duplicate:
+    other: 'グループ {{.Name}} は {{.File}} でも定義されています'
+  host_duplicate:
+    other: 'ホスト {{.Name}} は {{.File}} でも定義されています'
+  tunnel_duplicate:
+    other: 'トンネル {{.Name}} は {{.File}} でも定義されています'
+  forwards_missing:
+    other: 'forwards がありません'
+  forwards_item_empty:
+    other: 'forwards の要素が空です'
+  name_has_dot:
+    other: '名前に . は使えません: {{.Name}}'
+  tunnel_env_conflict:
+    other: 'トンネル {{.Name}} は環境名と衝突しています'
+  group_env_conflict:
+    other: 'グループ {{.Name}} は環境名と衝突しています'
+  group_tunnel_conflict:
+    other: 'グループ {{.Name}} はトンネル名と衝突しています'
+  keepalive_invalid:
+    other: 'keepalive は 30s のような 1 秒以上の時間で書きます: {{.Value}}'
+  host_missing:
+    other: 'host がありません'
+  option_dash:
+    other: '{{.Key}} は - で始められません: {{.Value}}'
+  type_ssh_only:
+    other: 'type は ssh だけです: {{.Value}}'
+  host_or_via:
+    other: 'host か via のどちらか一方を書きます'
+  group_member_not_found:
+    other: 'グループのメンバー {{.Name}} が見つかりません（グループの入れ子はできません）'
+  remote_port_duplicate:
+    other: 'リモートの待ち受けポート {{.Port}} が重複しています'
+  local_port_duplicate:
+    other: 'ローカルポート {{.Port}} は {{.Prev}} と重複しています'

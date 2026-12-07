@@ -7,3 +7,79 @@ config:
     other: 'language must be en or ja: "{{.Value}}"'
   language_in_include:
     other: "language can only be set in the main config file"
+  forward_format:
+    other: 'forwards must be local_port:dest_host:dest_port: {{.Value}}'
+  forward_dest_host_empty:
+    other: 'forwards destination host is empty: {{.Value}}'
+  forward_remote_missing:
+    other: 'a remote forward needs remote'
+  forward_dynamic_remote:
+    other: 'a dynamic forward cannot have remote: {{.Value}}'
+  forward_type_invalid:
+    other: 'forwards type must be local, remote or dynamic: {{.Value}}'
+  forward_key_missing:
+    other: 'forwards is missing {{.Key}}'
+  forward_listen_format:
+    other: '{{.Key}} must be a port or address:port: {{.Value}}'
+  forward_dest_format:
+    other: '{{.Key}} must be dest_host:dest_port: {{.Value}}'
+  port_invalid:
+    other: 'port must be an integer from 1 to 65535: {{.Value}}'
+  forward_unknown_key:
+    other: 'forwards has an unknown key {{.Key}}'
+  forward_shape:
+    other: 'forwards must be a string or {type, local, remote}'
+  file_not_found:
+    other: 'config file not found: {{.Path}}'
+  file_not_found_searched:
+    other: 'config file not found (searched: {{.Paths}})'
+  via_cycle:
+    other: 'via cycle: {{.Path}}'
+  via_host_not_found:
+    other: 'via host {{.Name}} not found'
+  route_via_host_not_found:
+    other: '{{.ID}}: via host {{.Name}} not found'
+  target_not_found:
+    other: 'no environment, group or tunnel matches {{.Name}}'
+  include_loop:
+    other: 'include loop: {{.Path}}'
+  file_unreadable:
+    other: 'cannot read config file: {{.Error}}'
+  defaults_duplicate:
+    other: 'defaults is also defined in {{.File}}'
+  env_duplicate:
+    other: 'environment {{.Name}} is also defined in {{.File}}'
+  group_duplicate:
+    other: 'group {{.Name}} is also defined in {{.File}}'
+  host_duplicate:
+    other: 'host {{.Name}} is also defined in {{.File}}'
+  tunnel_duplicate:
+    other: 'tunnel {{.Name}} is also defined in {{.File}}'
+  forwards_missing:
+    other: 'forwards is required'
+  forwards_item_empty:
+    other: 'forwards entry is empty'
+  name_has_dot:
+    other: 'name cannot contain ".": {{.Name}}'
+  tunnel_env_conflict:
+    other: 'tunnel {{.Name}} conflicts with an environment name'
+  group_env_conflict:
+    other: 'group {{.Name}} conflicts with an environment name'
+  group_tunnel_conflict:
+    other: 'group {{.Name}} conflicts with a tunnel name'
+  keepalive_invalid:
+    other: 'keepalive must be a duration of at least 1s, such as 30s: {{.Value}}'
+  host_missing:
+    other: 'host is required'
+  option_dash:
+    other: '{{.Key}} cannot start with "-": {{.Value}}'
+  type_ssh_only:
+    other: 'type must be ssh: {{.Value}}'
+  host_or_via:
+    other: 'set exactly one of host or via'
+  group_member_not_found:
+    other: 'group member {{.Name}} not found (groups cannot be nested)'
+  remote_port_duplicate:
+    other: 'remote listen port {{.Port}} is duplicated'
+  local_port_duplicate:
+    other: 'local port {{.Port}} is also used by {{.Prev}}'

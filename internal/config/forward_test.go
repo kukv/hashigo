@@ -70,7 +70,7 @@ func TestParseDetailedForwardTypes(t *testing.T) {
 		{"remote", "localhost:3000", "", "remote"},
 		{"socks", "1080", "", "type"},
 		{"dynamic", "", "", "local"},
-		{"remote", "localhost:99999", "8080", "1〜65535"},
+		{"remote", "localhost:99999", "8080", "1 to 65535"},
 	}
 	for _, c := range bad {
 		if _, err := parseDetailedForward(c.typ, c.local, c.remote); err == nil || !strings.Contains(err.Error(), c.word) {
@@ -81,14 +81,14 @@ func TestParseDetailedForwardTypes(t *testing.T) {
 
 func TestParseDetailedForwardRemoteKeyName(t *testing.T) {
 	_, err := parseDetailedForward("remote", "localhost:3000", "a:b:c")
-	if err == nil || !strings.Contains(err.Error(), "remote") || strings.Contains(err.Error(), "local は") {
+	if err == nil || !strings.Contains(err.Error(), "remote") || strings.Contains(err.Error(), "local must") {
 		t.Errorf("remote の待ち受けエラーは remote を名指しするべき: %v", err)
 	}
 }
 
 func TestParseDetailedForwardRemoteLocalKeyName(t *testing.T) {
 	_, err := parseDetailedForward("remote", "3000", "8080")
-	if err == nil || !strings.Contains(err.Error(), "local は") || strings.Contains(err.Error(), "remote は") {
+	if err == nil || !strings.Contains(err.Error(), "local must") || strings.Contains(err.Error(), "remote must") {
 		t.Errorf("remote の local の書式エラーは local を名指しするべき: %v", err)
 	}
 }

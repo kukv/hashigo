@@ -208,3 +208,18 @@ func TestInvalidConfigLanguageFallsBackToLocale(t *testing.T) {
 		}
 	}
 }
+
+// 設定ファイルの language: ja が、検証エラーの文言も日本語にする。
+func TestConfigLanguageTranslatesValidationErrors(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	p := writeConfig(t, "language: ja\ntunnels:\n  t1:\n    forwards: [\"15432:db:5432\"]\n")
+	var errOut bytes.Buffer
+	d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &errOut}
+	if code := Run(context.Background(), d, []string{"validate", "--config", p}); code != 1 {
+		t.Fatalf("code=%d", code)
+	}
+	if want := "host か via のどちらか一方を書きます"; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr = %q, want %q を含む", errOut.String(), want)
+	}
+}

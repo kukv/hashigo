@@ -1,6 +1,20 @@
 package config
 
-import "testing"
+import (
+	"testing"
+
+	"golang.org/x/text/language"
+
+	"github.com/kukv/hashigo/internal/i18n"
+)
+
+func TestValidationMessagesInJapanese(t *testing.T) {
+	i18n.SetLanguage(language.Japanese)
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	_, ps := loadString(t, "hosts:\n  h: { user: u }\n")
+	wantProblem(t, ps, "host がありません")
+}
 
 func TestValidate(t *testing.T) {
 	cases := []struct {
@@ -10,11 +24,11 @@ func TestValidate(t *testing.T) {
 hosts:
   a: { host: a.example.com, via: b }
   b: { host: b.example.com, via: a }
-`, "via が循環しています: a → b → a"},
+`, "via cycle: a → b → a"},
 		{"存在しない via", `
 tunnels:
   t1: { via: nope, forwards: ["15432:db:5432"] }
-`, `via のホスト "nope" が見つかりません`},
+`, `via host "nope" not found`},
 		{"ポートの重複", `
 tunnels:
   t1: { host: x, forwards: ["15432:db:5432"] }
@@ -22,12 +36,12 @@ environments:
   dev:
     tunnels:
       t2: { host: y, forwards: ["15432:db:5432"] }
-`, "ローカルポート 15432 は"},
+`, "local port 15432 is also"},
 		{"dynamic とポートの重複", `
 tunnels:
   t1: { host: x, forwards: ["1080:db:5432"] }
   t2: { host: y, forwards: [{ type: dynamic, local: 1080 }] }
-`, "ローカルポート 1080 は"},
+`, "local port 1080 is also"},
 		{"remote の待ち受けの重複", `
 tunnels:
   t1:
@@ -35,57 +49,57 @@ tunnels:
     forwards:
       - { type: remote, remote: 8080, local: "localhost:3000" }
       - { type: remote, remote: 8080, local: "localhost:3001" }
-`, "リモートの待ち受けポート 8080 が重複しています"},
+`, "remote listen port 8080 is duplicated"},
 		{"環境名とトンネル名の衝突", `
 tunnels:
   dev: { host: x, forwards: ["15432:db:5432"] }
 environments:
   dev: {}
-`, `トンネル "dev" は環境名と衝突しています`},
+`, `tunnel "dev" conflicts with an environment name`},
 		{"グループ名とトンネル名の衝突", `
 tunnels:
   web: { host: x, forwards: ["15432:db:5432"] }
 groups:
   web: [web]
-`, `グループ "web" はトンネル名と衝突しています`},
+`, `group "web" conflicts with a tunnel name`},
 		{"host と via の両方", `
 hosts:
   b: { host: b }
 tunnels:
   t1: { host: x, via: b, forwards: ["15432:db:5432"] }
-`, "host か via のどちらか一方を書きます"},
+`, "set exactly one of host or via"},
 		{"host のないホスト", `
 hosts:
   b: { user: u }
-`, "host がありません"},
+`, "host is required"},
 		{"不正な type", `
 tunnels:
   t1: { type: k8s, host: x, forwards: ["15432:db:5432"] }
-`, `type は ssh だけです: "k8s"`},
+`, `type must be ssh: "k8s"`},
 		{"不正な keepalive", `
 defaults:
   keepalive: 500ms
-`, "keepalive は 30s のような 1 秒以上の時間で書きます"},
+`, "keepalive must be a duration of at least 1s"},
 		{"存在しないグループのメンバー", `
 groups:
   g: [x]
-`, `グループのメンバー "x" が見つかりません`},
+`, `group member "x" not found`},
 		{"hosts の host が - 始まり", `
 hosts:
   h: { host: "-oProxyCommand=id" }
-`, `host は - で始められません: "-oProxyCommand=id"`},
+`, `host cannot start with "-": "-oProxyCommand=id"`},
 		{"hosts の user が - 始まり", `
 hosts:
   h: { host: h, user: "-oProxyCommand=id" }
-`, `user は - で始められません: "-oProxyCommand=id"`},
+`, `user cannot start with "-": "-oProxyCommand=id"`},
 		{"トンネルの host が - 始まり", `
 tunnels:
   t1: { host: "-oProxyCommand=id", forwards: ["15432:db:5432"] }
-`, `host は - で始められません: "-oProxyCommand=id"`},
+`, `host cannot start with "-": "-oProxyCommand=id"`},
 		{"名前にドット", `
 environments:
   a.b: {}
-`, "名前に . は使えません"},
+`, "name cannot contain"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
