@@ -56,7 +56,7 @@ func (d *Driver) args() []string {
 		args = append(args, "-J", strings.Join(d.o.Route.Jumps, ","))
 	}
 	for _, f := range d.o.Forwards {
-		args = append(args, "-L", fmt.Sprintf("%s:%d:%s:%d", bracket(f.Bind), f.LocalPort, bracket(f.RemoteHost), f.RemotePort))
+		args = append(args, "-L", fmt.Sprintf("%s:%d:%s:%d", bracket(f.Bind), f.Port, bracket(f.DestHost), f.DestPort))
 	}
 	return append(args, "--", d.o.Route.Dest)
 }
@@ -65,7 +65,7 @@ func (d *Driver) args() []string {
 func (d *Driver) Preview() []driver.ProcessSpec {
 	ports := make([]driver.Listen, len(d.o.Forwards))
 	for i, f := range d.o.Forwards {
-		ports[i] = driver.Listen{Addr: f.Bind, Port: f.LocalPort}
+		ports[i] = driver.Listen{Addr: f.Bind, Port: f.Port}
 	}
 	return []driver.ProcessSpec{{Tunnel: d.o.Tunnel, Path: d.o.Bin, Args: d.args(), Ports: ports}}
 }

@@ -138,11 +138,11 @@ func (v *validator) ports() {
 	owner := map[int]string{}
 	for _, t := range v.c.Tunnels() {
 		for _, f := range t.Forwards {
-			if prev, ok := owner[f.LocalPort]; ok {
-				v.add(t.Src.child("forwards"), "ローカルポート %d は %s と重複しています", f.LocalPort, prev)
+			if prev, ok := owner[f.Port]; ok {
+				v.add(t.Src.child("forwards"), "ローカルポート %d は %s と重複しています", f.Port, prev)
 				continue
 			}
-			owner[f.LocalPort] = t.ID()
+			owner[f.Port] = t.ID()
 		}
 	}
 }

@@ -17,8 +17,8 @@ func TestArgs(t *testing.T) {
 		Bin:    "/usr/bin/ssh",
 		Route:  config.Route{Dest: "admin@10.0.1.10", Jumps: []string{"ec2-user@bastion", "10.0.0.2"}},
 		Forwards: []config.Forward{
-			{Bind: "127.0.0.1", LocalPort: 15432, RemoteHost: "db.internal", RemotePort: 5432},
-			{Bind: "::1", LocalPort: 16379, RemoteHost: "fd00::1", RemotePort: 6379},
+			{Bind: "127.0.0.1", Port: 15432, DestHost: "db.internal", DestPort: 5432},
+			{Bind: "::1", Port: 16379, DestHost: "fd00::1", DestPort: 6379},
 		},
 		Keepalive: 30 * time.Second,
 	})
@@ -48,7 +48,7 @@ func TestArgsNoJumpAndKeepalive(t *testing.T) {
 	d := New(Options{
 		Tunnel: "web", Bin: "ssh",
 		Route:     config.Route{Dest: "app1"},
-		Forwards:  []config.Forward{{Bind: "127.0.0.1", LocalPort: 8080, RemoteHost: "localhost", RemotePort: 80}},
+		Forwards:  []config.Forward{{Bind: "127.0.0.1", Port: 8080, DestHost: "localhost", DestPort: 80}},
 		Keepalive: 1500 * time.Millisecond,
 	})
 	got := strings.Join(d.Preview()[0].Args, " ")
@@ -61,7 +61,7 @@ func TestConfigFile(t *testing.T) {
 	d := New(Options{
 		Tunnel: "dev.db", Bin: "ssh.exe",
 		Route:      config.Route{Dest: "admin@ap", Jumps: []string{"bastion"}},
-		Forwards:   []config.Forward{{Bind: "127.0.0.1", LocalPort: 15432, RemoteHost: "db", RemotePort: 5432}},
+		Forwards:   []config.Forward{{Bind: "127.0.0.1", Port: 15432, DestHost: "db", DestPort: 5432}},
 		Keepalive:  30 * time.Second,
 		ConfigFile: "/x/ssh_config",
 	})

@@ -33,7 +33,7 @@ func (a *app) buildUnits(cfg *config.Config, tunnels []*config.Tunnel) ([]builtU
 		eff := cfg.Effective(t)
 		u := builtUnit{ID: t.ID(), Env: t.Env, Protected: eff.Protected, Reconnect: eff.Reconnect}
 		for _, f := range t.Forwards {
-			u.Ports = append(u.Ports, f.LocalPort)
+			u.Ports = append(u.Ports, f.Port)
 		}
 		if err := b.ssh(&u, t, eff); err != nil {
 			return nil, err

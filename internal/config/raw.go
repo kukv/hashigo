@@ -44,7 +44,7 @@ type rawTunnel struct {
 	Forwards     []rawForward `yaml:"forwards"`
 }
 
-// rawForward は forwards の短縮記法（文字列）と詳細記法（{local, remote}）の両方を受ける。
+// rawForward は forwards の短縮記法（文字列）と詳細記法（{type, local, remote}）の両方を受ける。
 type rawForward struct {
 	Forward
 	Err error
@@ -59,9 +59,11 @@ func (f *rawForward) UnmarshalYAML(unmarshal func(any) error) error {
 	case string:
 		f.Forward, f.Err = ParseForward(x)
 	case map[string]any:
-		var local, remote string
+		var typ, local, remote string
 		for k, val := range x {
 			switch k {
+			case "type":
+				typ = fmt.Sprint(val)
 			case "local":
 				local = fmt.Sprint(val)
 			case "remote":
@@ -71,9 +73,9 @@ func (f *rawForward) UnmarshalYAML(unmarshal func(any) error) error {
 				return nil
 			}
 		}
-		f.Forward, f.Err = parseDetailedForward(local, remote)
+		f.Forward, f.Err = parseDetailedForward(typ, local, remote)
 	default:
-		f.Err = errors.New("forwards は文字列か {local, remote} で書きます")
+		f.Err = errors.New("forwards は文字列か {type, local, remote} で書きます")
 	}
 	return nil
 }

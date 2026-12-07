@@ -78,7 +78,7 @@ func statusRows(cfg *config.Config, tunnels []*config.Tunnel, runs []state.Run, 
 			var ports []string
 			open := false
 			for _, f := range t.Forwards {
-				l := driver.Listen{Addr: f.Bind, Port: f.LocalPort}
+				l := driver.Listen{Addr: f.Bind, Port: f.Port}
 				ports = append(ports, l.String())
 				open = open || dial(l.DialAddr())
 			}

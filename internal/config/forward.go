@@ -10,17 +10,32 @@ import (
 
 const defaultBind = "127.0.0.1"
 
-// Forward はローカルポートから宛先への転送1本。
+// ForwardType は転送の種類。
+type ForwardType string
+
+const (
+	ForwardLocal   ForwardType = "local"
+	ForwardRemote  ForwardType = "remote"
+	ForwardDynamic ForwardType = "dynamic"
+)
+
+// Forward は待ち受けポートから宛先への転送1本。
 type Forward struct {
-	Bind       string
-	LocalPort  int
-	RemoteHost string
-	RemotePort int
+	Type     ForwardType // パーサーが必ず埋める
+	Bind     string      // 待ち受けアドレス。remote ではサーバー側で、省略なら ""
+	Port     int         // 待ち受けポート
+	DestHost string      // 宛先。dynamic では ""
+	DestPort int         // 宛先。dynamic では 0
 }
 
 // LocalAddr は待ち受けアドレスを host:port の形で返す。
 func (f Forward) LocalAddr() string {
-	return net.JoinHostPort(f.Bind, strconv.Itoa(f.LocalPort))
+	return net.JoinHostPort(f.Bind, strconv.Itoa(f.Port))
+}
+
+// ListensLocally は待ち受けがこのマシン側かどうかを返す。
+func (f Forward) ListensLocally() bool {
+	return f.Type != ForwardRemote
 }
 
 // ParseForward は短縮記法 ローカルポート:宛先ホスト:宛先ポート を解釈する。
@@ -40,39 +55,83 @@ func ParseForward(s string) (Forward, error) {
 	if err != nil {
 		return Forward{}, err
 	}
-	return Forward{Bind: defaultBind, LocalPort: lp, RemoteHost: parts[1], RemotePort: rp}, nil
+	return Forward{Type: ForwardLocal, Bind: defaultBind, Port: lp, DestHost: parts[1], DestPort: rp}, nil
 }
 
-// parseDetailedForward は詳細記法 {local, remote} を解釈する。local はポート番号か アドレス:ポート。
-func parseDetailedForward(local, remote string) (Forward, error) {
-	f := Forward{Bind: defaultBind}
-	if local == "" {
-		return Forward{}, fmt.Errorf("forwards に local がありません")
-	}
-	if strings.Contains(local, ":") {
-		h, p, err := net.SplitHostPort(local)
+// parseDetailedForward は詳細記法 {type, local, remote} を解釈する。typ が空なら local。
+func parseDetailedForward(typ, local, remote string) (Forward, error) {
+	switch ForwardType(typ) {
+	case "", ForwardLocal:
+		bind, port, err := parseListen(local, defaultBind)
 		if err != nil {
-			return Forward{}, fmt.Errorf("local は ポート番号 か アドレス:ポート で書きます: %q", local)
+			return Forward{}, err
+		}
+		h, p, err := parseDest(remote)
+		if err != nil {
+			return Forward{}, err
+		}
+		return Forward{Type: ForwardLocal, Bind: bind, Port: port, DestHost: h, DestPort: p}, nil
+	case ForwardRemote:
+		h, p, err := parseDest(local)
+		if err != nil {
+			return Forward{}, fmt.Errorf("remote の local は 宛先ホスト:宛先ポート の形式で書きます: %q", local)
+		}
+		if remote == "" {
+			return Forward{}, fmt.Errorf("remote に remote がありません")
+		}
+		bind, port, err := parseListen(remote, "")
+		if err != nil {
+			return Forward{}, err
+		}
+		return Forward{Type: ForwardRemote, Bind: bind, Port: port, DestHost: h, DestPort: p}, nil
+	case ForwardDynamic:
+		if remote != "" {
+			return Forward{}, fmt.Errorf("dynamic には remote を書けません: %q", remote)
+		}
+		bind, port, err := parseListen(local, defaultBind)
+		if err != nil {
+			return Forward{}, err
+		}
+		return Forward{Type: ForwardDynamic, Bind: bind, Port: port}, nil
+	default:
+		return Forward{}, fmt.Errorf("forwards の type は local, remote, dynamic のどれかで書きます: %q", typ)
+	}
+}
+
+// parseListen は待ち受け側の ポート番号 か アドレス:ポート を解釈する。アドレスが無ければ defBind を使う。
+func parseListen(s, defBind string) (string, int, error) {
+	if s == "" {
+		return "", 0, fmt.Errorf("forwards に local がありません")
+	}
+	bind := defBind
+	if strings.Contains(s, ":") {
+		h, p, err := net.SplitHostPort(s)
+		if err != nil {
+			return "", 0, fmt.Errorf("local は ポート番号 か アドレス:ポート で書きます: %q", s)
 		}
 		if h != "" {
-			f.Bind = h
+			bind = h
 		}
-		local = p
+		s = p
 	}
-	lp, err := parsePort(local)
+	port, err := parsePort(s)
 	if err != nil {
-		return Forward{}, err
+		return "", 0, err
 	}
-	h, p, err := net.SplitHostPort(remote)
+	return bind, port, nil
+}
+
+// parseDest は宛先の 宛先ホスト:宛先ポート を解釈する。
+func parseDest(s string) (string, int, error) {
+	h, p, err := net.SplitHostPort(s)
 	if err != nil || h == "" {
-		return Forward{}, fmt.Errorf("remote は 宛先ホスト:宛先ポート の形式で書きます: %q", remote)
+		return "", 0, fmt.Errorf("remote は 宛先ホスト:宛先ポート の形式で書きます: %q", s)
 	}
-	rp, err := parsePort(p)
+	port, err := parsePort(p)
 	if err != nil {
-		return Forward{}, err
+		return "", 0, err
 	}
-	f.LocalPort, f.RemoteHost, f.RemotePort = lp, h, rp
-	return f, nil
+	return h, port, nil
 }
 
 func parsePort(s string) (int, error) {
