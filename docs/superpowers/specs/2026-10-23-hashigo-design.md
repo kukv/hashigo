@@ -25,6 +25,8 @@ YAML に定義した複数のポートフォワードを、1コマンドで起�
 
 > 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
+> 2026-12-08: [バックグラウンド実行（up -d / down / logs）](2026-12-08-background-run-design.md) で、cli に `down` / `logs` を足した。
+
 4層に分ける。
 
 ```
@@ -437,6 +439,8 @@ WSL 側のプロセスを止めても、Windows 側の `ssh.exe` が残る前提
 
 ### 7.1 状態ファイル
 
+> 2026-12-08: [バックグラウンド実行（up -d / down / logs）](2026-12-08-background-run-design.md) で、状態ファイルに `log`（`up -d` のログの場所。フォアグラウンドの `up` では省く）を足した。
+
 - 場所: `$XDG_STATE_HOME/hashigo/run/<hashigoのpid>.json`（既定は `~/.local/state/hashigo/run/`。macOS も同じ）。Windows ネイティブは `%LOCALAPPDATA%\hashigo\run\`
 - `up` を1回起動するごとに1ファイル。別々の端末で `up` しても上書きしない
 
@@ -586,6 +590,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 - `docs/acceptance.md`
 
 ### 拡張（今回は作らない）
+
+> 2026-12-08: バックグラウンド実行は [バックグラウンド実行（up -d / down / logs）](2026-12-08-background-run-design.md) で作った。
 
 - バックグラウンド実行（`up -d` / `down` / `logs`。7.1 の状態ファイルを使う）
 - リモートフォワード（`-R`）とダイナミックフォワード（`-D`）

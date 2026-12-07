@@ -117,6 +117,9 @@ hashigo up dev                   # 環境内の全トンネル
 hashigo up dev prod              # 複数をまとめて
 hashigo up dev.db                # 環境内の1本だけ
 hashigo up all-db --yes          # protected 環境の確認を省略する
+hashigo up -d dev                # バックグラウンドで起動する
+hashigo logs -f dev              # バックグラウンドの up の出力を追いかける
+hashigo down dev                 # dev を含むバックグラウンドの up を止める（対象なしなら全部）
 hashigo status                   # 状態を表示する（全部 up なら終了コード 0）
 hashigo doctor                   # 実行環境と設定の前提を確かめる
 hashigo version
@@ -125,6 +128,8 @@ hashigo version
 対象は `環境.名前` → 環境名 → グループ名 → トップレベルのトンネル名 の順に照合します。どのコマンドも `--config <path>` を受け付けます。
 
 `up` はフォアグラウンドで動きます。ローカルポートがすでに使われていると起動せず、使っている相手（別の `hashigo up` か、hashigo 外のプロセスか）を表示します。トンネルが切れたら、1s → 2s → 4s … 最大 60s の間隔で張り直します（`reconnect: false` なら張り直しません）。10 秒ごとにローカルポートへの接続を確かめ、つながらなければ `unhealthy` と表示します。Ctrl-C、SIGTERM、端末を閉じることのどれでも、起動したプロセスをすべて止めます。
+
+`up -d` は、起動前のチェック（protected の確認とポートの使用）を済ませてから hashigo 自身をバックグラウンドで起動し直し、pid とログの場所を表示して戻ります。端末を閉じても止まりません。出力は up ごとのログ（`~/.local/state/hashigo/log/<pid>.log`、Windows は `%LOCALAPPDATA%\hashigo\log\<pid>.log`）に書きます。ログはローテーションせず、`down` でも消しません。7 日間書き込みの無い、終了した up のログは、次の `up -d` のときに消します。`down` は、指定したトンネルを含む `up -d` を丸ごと止めます（同じ up で起動したほかのトンネルも止まります）。フォアグラウンドの `up` は止めません。`logs` は動いている `up -d` のログを表示し、`-f` を付けると up が終わるか Ctrl-C まで追いかけます。終了した up のログは、上のディレクトリから直接見てください。ssh は `BatchMode=yes` で動くので、鍵のパスフレーズは ssh-agent に預けておいてください。
 
 `status` は、`up` が書く状態ファイル（`~/.local/state/hashigo/run/`、Windows は `%LOCALAPPDATA%\hashigo\run\`）と TCP 接続で、トンネルごとの状態、再接続の回数、最後のエラーを表示します。状態ファイルは OS ごとに別々なので、WSL の `hashigo status` と `hashigo.exe status` は互いの `up` を表示しません。`doctor` は、ssh の有無、ポートの衝突、実際に読む config、鍵ファイル、hosts の設定漏れ（`hostname` を書いたトンネル）を確かめます。
 
@@ -136,7 +141,8 @@ hashigo version
 | 安定化（現在） | 指数バックオフでの再接続、ヘルスチェック、`status`、`doctor`、ECS / EC2（SSM）のフォワード、WSL の relay モード、`ssh_config` / `aws_config` の切り替え、Windows ネイティブ |
 | WSL 対応の簡素化 | relay と、WSL から Windows バイナリを操作する仕組みを廃止。WSL は Linux 版として動く |
 | AWS の廃止 | ECS / EC2（SSM）のフォワードと、`aws` / `aws_config` などの設定を廃止。SSH のトンネルだけを扱う |
-| 拡張 | `up -d` / `down` / `logs`、`-R` と `-D` のフォワード、シェル補完 |
+| バックグラウンド実行 | `up -d` / `down` / `logs` |
+| 拡張 | `-R` と `-D` のフォワード、シェル補完 |
 
 詳しくは [設計書](docs/superpowers/specs/2026-10-23-hashigo-design.md) を参照してください。
 
