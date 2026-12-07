@@ -158,6 +158,9 @@ func checkPorts(tunnels []*config.Tunnel, runs []state.Run) error {
 	var busy []string
 	for _, t := range tunnels {
 		for _, f := range t.Forwards {
+			if !f.ListensLocally() {
+				continue
+			}
 			l := driver.Listen{Addr: f.Bind, Port: f.Port}
 			if !dialOK(l.DialAddr()) {
 				continue

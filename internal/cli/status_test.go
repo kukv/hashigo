@@ -105,6 +105,50 @@ func TestStatusRows(t *testing.T) {
 	}
 }
 
+const statusRemoteYAML = `
+tunnels:
+  rt: { host: x, forwards: [{ type: remote, remote: 8080, local: "localhost:3000" }] }
+  mix:
+    host: x
+    forwards: ["15432:db:5432", { type: remote, remote: 8080, local: "localhost:3000" }]
+`
+
+func TestStatusRowsRemote(t *testing.T) {
+	cfg := loadCfg(t, statusRemoteYAML)
+	now := time.Date(2026, 10, 23, 10, 0, 0, 0, time.UTC)
+	none := func(a string) bool {
+		if strings.Contains(a, "8080") {
+			t.Errorf("remote には接続しない: %s", a)
+		}
+		return false
+	}
+	rowOf := func(runs []state.Run, dial func(string) bool, name string) statusRow {
+		for _, r := range statusRows(cfg, cfg.Tunnels(), runs, dial, now) {
+			if r.Tunnel == name {
+				return r
+			}
+		}
+		t.Fatalf("%s の行が無い", name)
+		return statusRow{}
+	}
+	slot := func(tunnel string, ports []string, st string) []state.Run {
+		return []state.Run{{PID: 1, Slots: []state.Slot{{Tunnel: tunnel, Ports: ports, RemotePorts: []string{"R:8080"}, State: st}}}}
+	}
+	if r := rowOf(slot("rt", nil, state.Up), none, "rt"); r.State != "up" || r.Ports != "R:8080" {
+		t.Errorf("remote だけの up = %+v", r)
+	}
+	if r := rowOf(slot("rt", nil, state.Backoff), none, "rt"); r.State != "backoff" {
+		t.Errorf("remote だけの backoff = %+v", r)
+	}
+	open := func(a string) bool { return a == "127.0.0.1:15432" }
+	if r := rowOf(slot("mix", []string{"127.0.0.1:15432"}, state.Up), open, "mix"); r.State != "up" || r.Ports != "127.0.0.1:15432,R:8080" {
+		t.Errorf("local+remote = %+v", r)
+	}
+	if r := rowOf(nil, none, "rt"); r.State != "停止" || r.Ports != "R:8080" {
+		t.Errorf("状態ファイルが無い remote = %+v", r)
+	}
+}
+
 func TestRenderTable(t *testing.T) {
 	var out bytes.Buffer
 	renderTable(&out, []string{"環境", "トンネル"}, [][]cell{

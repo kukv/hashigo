@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -318,6 +319,23 @@ func TestHealthUp(t *testing.T) {
 	if !strings.Contains(out.String(), "[a] 接続を確認しました") {
 		t.Errorf("出力 = %s", out.String())
 	}
+}
+
+func TestRemotePortsInSlot(t *testing.T) {
+	var out testutil.SyncBuffer
+	u := fakeUnit("a", 0)
+	sd := u.Driver.(staticDriver)
+	sd.specs[0].Ports = nil
+	sd.specs[0].Remote = []driver.Listen{{Port: 8080}, {Addr: "0.0.0.0", Port: 9090}}
+	u.Driver = sd
+	s := &Supervisor{Out: &out, HealthInterval: 100 * time.Millisecond, HealthTimeout: 200 * time.Millisecond}
+	cancel, done := start(t, s, u)
+	testutil.Eventually(t, 5*time.Second, func() bool { return firstState(s) == state.Up }, "remote だけでも up にならない")
+	if got := s.Slots()[0]; !slices.Equal(got.RemotePorts, []string{"R:8080", "R:0.0.0.0:9090"}) {
+		t.Errorf("RemotePorts = %v", got.RemotePorts)
+	}
+	cancel()
+	_ = wait(t, done)
 }
 
 func TestHealthUnhealthyDoesNotKill(t *testing.T) {

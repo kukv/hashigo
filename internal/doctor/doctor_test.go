@@ -149,3 +149,12 @@ func TestPortsOwner(t *testing.T) {
 		t.Errorf("ポート = %+v", r)
 	}
 }
+
+func TestPortsSkipsRemote(t *testing.T) {
+	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{"/usr/bin/ssh -V": "OpenSSH_9\n"})
+	cfg := loadConfig(t, "tunnels:\n  rt: { host: x, forwards: [{ type: remote, remote: 8080, local: \"localhost:3000\" }] }\n")
+	r := find(t, runDoctor(h, cfg, nil, func(string) bool { return true }), "ローカルポートの衝突")
+	if r.Level != OK || !hasLine(r, "衝突なし") {
+		t.Errorf("remote だけなら衝突なし: %+v", r)
+	}
+}

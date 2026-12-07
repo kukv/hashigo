@@ -5,6 +5,7 @@ import (
 	"io"
 	"math"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -79,6 +80,10 @@ func statusRows(cfg *config.Config, tunnels []*config.Tunnel, runs []state.Run, 
 			open := false
 			for _, f := range t.Forwards {
 				l := driver.Listen{Addr: f.Bind, Port: f.Port}
+				if !f.ListensLocally() {
+					ports = append(ports, l.RemoteString())
+					continue
+				}
 				ports = append(ports, l.String())
 				open = open || dial(l.DialAddr())
 			}
@@ -92,7 +97,7 @@ func statusRows(cfg *config.Config, tunnels []*config.Tunnel, runs []state.Run, 
 		}
 		for _, s := range slots {
 			r := base
-			r.Ports, r.State, r.Reconnects, r.LastError = strings.Join(s.Ports, ","), slotState(s, dial, now), s.Reconnects, oneLine(s.LastError)
+			r.Ports, r.State, r.Reconnects, r.LastError = strings.Join(append(slices.Clone(s.Ports), s.RemotePorts...), ","), slotState(s, dial, now), s.Reconnects, oneLine(s.LastError)
 			rows = append(rows, r)
 		}
 	}
@@ -116,7 +121,8 @@ func slotsOf(runs []state.Run, id string) []state.Slot {
 }
 
 func slotState(s state.Slot, dial func(string) bool, now time.Time) string {
-	ok := len(s.Ports) > 0
+	// ローカルの待ち受けが無い（remote だけの）スロットは、接続を確認できないので状態ファイルの up に従う。
+	ok := len(s.Ports) > 0 || s.State == state.Up
 	for _, p := range s.Ports {
 		ok = ok && dial(dialAddrOf(p))
 	}

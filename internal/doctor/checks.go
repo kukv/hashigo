@@ -42,6 +42,9 @@ func (c *checker) ports() Result {
 	r := ok("ローカルポートの衝突")
 	for _, t := range c.e.Tunnels {
 		for _, f := range t.Forwards {
+			if !f.ListensLocally() {
+				continue
+			}
 			l := driver.Listen{Addr: f.Bind, Port: f.Port}
 			if !c.e.Dial(l.DialAddr()) {
 				continue

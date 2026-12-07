@@ -167,3 +167,16 @@ func TestUpPortOwner(t *testing.T) {
 		t.Errorf("衝突相手を状態ファイルから特定する: %s", stderr.String())
 	}
 }
+
+func TestCheckPortsSkipsRemote(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	port := ln.Addr().(*net.TCPAddr).Port
+	cfg := loadCfg(t, fmt.Sprintf("tunnels:\n  rt: { host: x, forwards: [{ type: remote, remote: %d, local: \"localhost:3000\" }] }\n", port))
+	if err := checkPorts(cfg.Tunnels(), nil); err != nil {
+		t.Errorf("remote の待ち受けは手元のポートの確認に含めない: %v", err)
+	}
+}

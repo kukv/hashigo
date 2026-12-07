@@ -16,6 +16,14 @@ type Listen struct {
 // String は 127.0.0.1:15432 の形で返す。状態ファイルと表示に使う。
 func (l Listen) String() string { return net.JoinHostPort(l.Addr, strconv.Itoa(l.Port)) }
 
+// RemoteString は remote フォワードの表示用に、R:8080 / R:0.0.0.0:8080 の形で返す。
+func (l Listen) RemoteString() string {
+	if l.Addr == "" {
+		return "R:" + strconv.Itoa(l.Port)
+	}
+	return "R:" + l.String()
+}
+
 // DialAddr は接続の確認に使うアドレスを返す。全アドレスで待ち受けていれば自分自身に接続する。
 func (l Listen) DialAddr() string {
 	addr := l.Addr
