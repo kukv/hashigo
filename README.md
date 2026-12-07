@@ -84,7 +84,10 @@ tunnels:
       - { local: "127.0.0.1:16379", remote: "redis.internal:6379" }
   web:
     host: app1                       # an alias from ~/.ssh/config works too
-    forwards: ["8080:localhost:80"]
+    forwards:
+      - "8080:localhost:80"
+      - { type: remote, remote: 9000, local: "localhost:3000" }   # -R: server 9000 -> local 3000
+      - { type: dynamic, local: 1080 }                            # -D: SOCKS proxy on 127.0.0.1:1080
 
 groups:
   prod: [prod-db, web]
@@ -119,6 +122,13 @@ groups:
 | `tunnels.<name>` | top level, environment | `via` or `host` (one of them), `forwards`, `hostname`, `keepalive`, `ssh`, `ssh_config`, `type` (only `ssh`; optional) |
 | `groups.<name>` | top level | A list of `env.name`, environment names or top-level tunnel names |
 | `environments.<name>` | top level | `protected`, `hosts`, `tunnels`, and settings inherited by its tunnels |
+
+The short form is always `-L`. The detailed form takes `type: local` (default), `remote` or
+`dynamic`. `local` always means this machine and `remote` the server, whatever the `type`:
+with `type: remote`, `remote` is the listen port (`8080` or `addr:8080`) and `local` the
+target (`host:port`); with `type: dynamic`, only `local` (the listen side) is allowed.
+A `remote` listen address other than loopback needs `GatewayPorts` on the server. hashigo
+does not check remote listen ports, and `status` shows them as `R:8080`.
 
 Forwards listen on `127.0.0.1` unless you give an address. `hashigo validate` reports
 every problem with `file:line:col`: unknown keys, missing references, `via` cycles, and
@@ -180,7 +190,8 @@ available, and checks port conflicts, the config files actually read, key files 
 | WSL simplification | Removed the relay mode and driving Windows binaries from WSL; WSL runs as the Linux build |
 | AWS removal | Removed ECS / EC2 (SSM) forwards and the `aws` / `aws_config` settings; hashigo handles SSH tunnels only |
 | Background runs | `up -d` / `down` / `logs` |
-| Extensions | `-R` and `-D` forwards, shell completion |
+| Remote and dynamic forwards | `-R` and `-D` forwards |
+| Extensions | Shell completion |
 
 The details are in the
 [design document](docs/superpowers/specs/2026-10-23-hashigo-design.md).
