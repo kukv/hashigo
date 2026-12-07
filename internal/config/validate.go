@@ -111,7 +111,7 @@ func (v *validator) noDash(src Source, key, val string) {
 func (v *validator) tunnels() {
 	for _, t := range v.c.Tunnels() {
 		if t.Type != "ssh" {
-			v.add(t.Src.child("type"), "type は ssh だけです（ecs / ssm は廃止しました）: %q", t.Type)
+			v.add(t.Src.child("type"), "type は ssh だけです: %q", t.Type)
 			continue
 		}
 		v.noDash(t.Src, "host", t.Host)

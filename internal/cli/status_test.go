@@ -38,13 +38,13 @@ func loadCfg(t *testing.T, yaml string) *config.Config {
 
 func TestStatusRowsCollapsesMultilineError(t *testing.T) {
 	cfg := loadCfg(t, statusYAML)
-	msg := "aws の準備に失敗:\n  line1\r\n\tline2\n"
+	msg := "ssh の準備に失敗:\n  line1\r\n\tline2\n"
 	runs := []state.Run{{PID: 1, Slots: []state.Slot{
 		{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}, State: state.Failed, LastError: msg},
 		{Tunnel: "prod.db", Env: "prod", Ports: []string{"127.0.0.1:25432"}, State: state.Backoff, LastError: msg},
 	}}}
 	rows := statusRows(cfg, cfg.Tunnels(), runs, func(string) bool { return false }, time.Now())
-	const want = "aws の準備に失敗: line1 line2"
+	const want = "ssh の準備に失敗: line1 line2"
 	seen := 0
 	for _, r := range rows {
 		if strings.ContainsAny(r.State+r.LastError, "\r\n\t") {
@@ -83,13 +83,13 @@ func TestStatusRows(t *testing.T) {
 		t.Errorf("web = %+v", r)
 	}
 
-	failed := []state.Run{{PID: 1, Slots: []state.Slot{{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}, State: state.Failed, LastError: "AWS の認証が切れています"}}}}
+	failed := []state.Run{{PID: 1, Slots: []state.Slot{{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}, State: state.Failed, LastError: "鍵の認証に失敗しました"}}}}
 	none := func(string) bool { return false }
 	rows = statusRows(cfg, cfg.Tunnels(), failed, none, now)
 	for _, r := range rows {
 		switch r.Env + "/" + r.Tunnel {
 		case "dev/db":
-			if r.State != "failed: AWS の認証が切れています" {
+			if r.State != "failed: 鍵の認証に失敗しました" {
 				t.Errorf("failed = %+v", r)
 			}
 		case "/web":

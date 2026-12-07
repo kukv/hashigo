@@ -251,7 +251,7 @@ func (d *flakyDriver) Prepare(ctx context.Context) ([]driver.ProcessSpec, error)
 	defer d.mu.Unlock()
 	if d.fails > 0 {
 		d.fails--
-		return nil, errors.New("RUNNING のタスクがありません")
+		return nil, errors.New("鍵ファイルがありません")
 	}
 	return d.staticDriver.Prepare(ctx)
 }
@@ -271,7 +271,7 @@ func TestPrepareFailureRetries(t *testing.T) {
 	if got := clk.Waits(); len(got) != 2 || got[0] != time.Second || got[1] != 2*time.Second {
 		t.Errorf("待ち = %v", got)
 	}
-	if !strings.Contains(out.String(), "[a] 準備に失敗しました: RUNNING のタスクがありません") {
+	if !strings.Contains(out.String(), "[a] 準備に失敗しました: 鍵ファイルがありません") {
 		t.Errorf("出力 = %s", out.String())
 	}
 }
