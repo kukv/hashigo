@@ -1,7 +1,6 @@
 package supervisor
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -33,7 +32,6 @@ func (d staticDriver) Preview() []driver.ProcessSpec { return d.specs }
 func (d staticDriver) Prepare(context.Context) ([]driver.ProcessSpec, error) {
 	return d.specs, nil
 }
-func (d staticDriver) Classify(error, []byte) driver.Exit { return driver.Exit{} }
 
 func fakeUnit(id string, port int, env ...string) Unit {
 	sp := driver.ProcessSpec{
@@ -240,33 +238,6 @@ func TestBackoffResetsAfterStableRun(t *testing.T) {
 	}
 }
 
-// classifyDriver は stderr に "token expired" があれば Fatal にする。
-type classifyDriver struct{ staticDriver }
-
-func (classifyDriver) Classify(_ error, tail []byte) driver.Exit {
-	if bytes.Contains(tail, []byte("token expired")) {
-		return driver.Exit{Fatal: true, Message: "sso login してください"}
-	}
-	return driver.Exit{}
-}
-
-func TestFatalStops(t *testing.T) {
-	var out testutil.SyncBuffer
-	u := fakeUnit("a", testutil.FreePort(t), "FAKE_STDERR=token expired", "FAKE_EXIT_AFTER=50ms")
-	u.Driver = classifyDriver{u.Driver.(staticDriver)}
-	s := &Supervisor{Out: &out, Clock: &fakeClock{}}
-	_, done := start(t, s, reconnecting(u))
-	if err := wait(t, done); !errors.Is(err, ErrAllExited) {
-		t.Fatalf("Fatal なら再接続せずに終わる: %v", err)
-	}
-	if !strings.Contains(out.String(), "[a] failed: sso login してください") {
-		t.Errorf("出力 = %s", out.String())
-	}
-	if got := s.Slots()[0]; got.State != state.Failed || got.LastError != "sso login してください" {
-		t.Errorf("状態 = %+v", got)
-	}
-}
-
 // flakyDriver は最初の fails 回だけ Prepare に失敗する。
 type flakyDriver struct {
 	staticDriver
@@ -330,16 +301,6 @@ func TestStopDuringBackoff(t *testing.T) {
 	}
 	if got := s.Slots()[0].State; got != state.Stopped {
 		t.Errorf("状態 = %s", got)
-	}
-}
-
-func TestStderrTailIsBounded(t *testing.T) {
-	lw := &lineWriter{out: &syncWriter{w: io.Discard}}
-	_, _ = lw.Write(bytes.Repeat([]byte("x"), 10000))
-	_, _ = lw.Write([]byte("end\n"))
-	tail := lw.tail()
-	if len(tail) != tailSize || !bytes.HasSuffix(tail, []byte("end\n")) {
-		t.Errorf("末尾 %d バイトだけ残す: len=%d", tailSize, len(tail))
 	}
 }
 

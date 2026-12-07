@@ -252,6 +252,8 @@ environments:
 
 > 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
+> 2026-12-08: `Exit`（`Fatal` / `Message`）と `Classify`、stderr の末尾の保持は [#25](https://github.com/kukv/hashigo/issues/25) で削除した。Fatal を返していたのは AWS の認証切れだけだったため。終了したスロットは、`reconnect: false` でなければ常に再接続する。
+
 ```go
 type Listen struct{ Addr string; Port int }
 
@@ -339,6 +341,8 @@ ECS のコンテナには sshd が無いため、SSM Session Manager（ECS Exec�
 
 ### 5.2 状態遷移
 
+> 2026-12-08: `Exit`（`Fatal` / `Message`）と `Classify`、stderr の末尾の保持は [#25](https://github.com/kukv/hashigo/issues/25) で削除した。Fatal を返していたのは AWS の認証切れだけだったため。終了したスロットは、`reconnect: false` でなければ常に再接続する。
+
 ```
 starting → up ⇄ unhealthy
    ↑         ↓ (プロセス終了)
@@ -368,6 +372,8 @@ backoff(n) ←─┘   → failed(理由)   ← Fatal、または reconnect: fal
 - キャンセル後のプロセス終了は、再接続の対象にしない
 
 ### 5.5 出力
+
+> 2026-12-08: `Exit`（`Fatal` / `Message`）と `Classify`、stderr の末尾の保持は [#25](https://github.com/kukv/hashigo/issues/25) で削除した。Fatal を返していたのは AWS の認証切れだけだったため。終了したスロットは、`reconnect: false` でなければ常に再接続する。
 
 - 各プロセスの stderr に `[dev.db] ...` の接頭辞を付けて表示する
 - 状態が変わったときも1行ずつ出す（起動、終了、`5s 後に再接続`、unhealthy、failed と案内）
@@ -539,6 +545,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 > 2026-12-06: この節の WSL 関連の記述（relay、Windows バイナリの操作、`wsl.mode`、`windows` / `wsl` の指定など）は [WSL から Windows バイナリを操作する仕組みの廃止](2026-12-06-drop-wsl-crossing-design.md) で廃止した。
 
 > 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
+
+> 2026-12-08: `Exit`（`Fatal` / `Message`）と `Classify`、stderr の末尾の保持は [#25](https://github.com/kukv/hashigo/issues/25) で削除した。Fatal を返していたのは AWS の認証切れだけだったため。終了したスロットは、`reconnect: false` でなければ常に再接続する。
 
 1. **単体テスト**
    - config: `testdata/*.yaml` を正規化した結果とエラーメッセージを golden ファイルと比較する（循環、衝突、include などを含む）

@@ -10,7 +10,7 @@ import (
 // 5. IdentityFile の存在。ssh -G は既定の鍵も列挙するので、1つも存在しないときだけ警告する
 func (c *checker) identityFiles() Result {
 	const title = "鍵ファイル（IdentityFile）"
-	ts := c.tunnels("ssh")
+	ts := c.e.Tunnels
 	if len(ts) == 0 {
 		return na(title)
 	}

@@ -15,7 +15,7 @@ func (c *checker) platform() Result {
 // 2. ssh バイナリの場所と -V
 func (c *checker) ssh() Result {
 	const title = "ssh"
-	ts := c.tunnels("ssh")
+	ts := c.e.Tunnels
 	if len(ts) == 0 {
 		return na(title)
 	}
