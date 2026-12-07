@@ -115,6 +115,24 @@ func (c *Config) lookupTarget(name string, allowGroup bool) ([]*Tunnel, bool) {
 	return nil, false
 }
 
+// TargetNames は対象に指定できる名前（環境.名前、環境名、グループ名、ルート環境のトンネル名）を名前順に返す。
+func (c *Config) TargetNames() []string {
+	var names []string
+	for env, e := range c.Envs {
+		if env != "" {
+			names = append(names, env)
+		}
+		for _, t := range e.Tunnels {
+			names = append(names, t.ID())
+		}
+	}
+	for g := range c.Groups {
+		names = append(names, g)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
 // Select はコマンドの引数で指定された対象をトンネルの一覧にする。重複は除き、指定順を保つ。
 func (c *Config) Select(targets []string) ([]*Tunnel, error) {
 	var out []*Tunnel

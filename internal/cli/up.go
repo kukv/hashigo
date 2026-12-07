@@ -27,9 +27,10 @@ import (
 func (a *app) upCmd() *cobra.Command {
 	var yes, detach, daemonChild bool
 	c := &cobra.Command{
-		Use:   "up <対象...>",
-		Short: "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）",
-		Args:  cobra.MinimumNArgs(1),
+		Use:               "up <対象...>",
+		Short:             "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）",
+		Args:              cobra.MinimumNArgs(1),
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			if detach {
 				return a.upDetached(c, args, yes)

@@ -60,6 +60,14 @@ func TestRoute(t *testing.T) {
 	}
 }
 
+func TestTargetNames(t *testing.T) {
+	cfg := mustLoad(t, envYAML)
+	got := strings.Join(cfg.TargetNames(), ",")
+	if want := "all-db,dev,dev.cache,dev.db,prod,prod.db,web"; got != want {
+		t.Errorf("TargetNames = %s, want %s", got, want)
+	}
+}
+
 func TestSelect(t *testing.T) {
 	cfg := mustLoad(t, envYAML)
 	ids := func(targets ...string) string {
