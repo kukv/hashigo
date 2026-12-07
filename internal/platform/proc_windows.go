@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"github.com/kukv/hashigo/internal/i18n"
 	"golang.org/x/sys/windows"
 )
 
@@ -25,7 +26,7 @@ func StartChild(cmd *exec.Cmd) (*Child, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP}
 	job, err := newKillOnCloseJob()
 	if err != nil {
-		return nil, fmt.Errorf("子プロセス用の Job Object を作れません: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("platform.job_create_failed"), err)
 	}
 	if err := cmd.Start(); err != nil {
 		_ = windows.CloseHandle(job)
@@ -35,7 +36,7 @@ func StartChild(cmd *exec.Cmd) (*Child, error) {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
 		_ = windows.CloseHandle(job)
-		return nil, fmt.Errorf("子プロセスを Job Object に入れられません: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("platform.job_assign_failed"), err)
 	}
 	return &Child{Process: cmd.Process, job: job}, nil
 }

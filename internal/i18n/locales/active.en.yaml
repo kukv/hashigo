@@ -260,3 +260,26 @@ doctor:
     other: '{{.Label}} side ({{.Path}})'
   hosts_ok:
     other: '{{.Name}}: configured'
+platform:
+  binary_setting_missing:
+    other: '{{.Kind}}: specified file does not exist: {{.Setting}}'
+  binary_not_found:
+    other: '{{.Name}} not found'
+  localappdata_unset:
+    other: 'cannot determine the state file location because LOCALAPPDATA is not set'
+  job_create_failed:
+    other: 'cannot create a Job Object for the child process'
+  job_assign_failed:
+    other: 'cannot assign the child process to a Job Object'
+  pid_not_found:
+    other: 'no process with pid {{.PID}}'
+  pid_exited:
+    other: 'pid {{.PID}} has exited'
+  stat_format:
+    other: '/proc/<pid>/stat has an unexpected format'
+  stat_fields:
+    other: '/proc/<pid>/stat has too few fields'
+  btime_missing:
+    other: '/proc/stat has no btime'
+  starttime_unsupported:
+    other: 'cannot get the process start time on this OS'

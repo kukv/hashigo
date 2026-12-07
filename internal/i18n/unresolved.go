@@ -35,6 +35,6 @@ type TestingT interface {
 func AssertNoUnresolvedIDs(t TestingT, rendered string) {
 	t.Helper()
 	for _, id := range UnresolvedIDs(rendered) {
-		t.Errorf("描画結果に解決できないメッセージ ID %q がある", id)
+		t.Errorf("rendered output has unresolved message ID %q", id)
 	}
 }

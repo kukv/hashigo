@@ -3,10 +3,11 @@
 package platform
 
 import (
-	"fmt"
+	"errors"
 	"strconv"
 	"time"
 
+	"github.com/kukv/hashigo/internal/i18n"
 	"golang.org/x/sys/windows"
 )
 
@@ -31,7 +32,7 @@ func StartTime(pid int) (time.Time, error) {
 	defer func() { _ = windows.CloseHandle(h) }()
 	var code uint32
 	if err := windows.GetExitCodeProcess(h, &code); err == nil && code != stillActive {
-		return time.Time{}, fmt.Errorf("pid %d は終了しています", pid)
+		return time.Time{}, errors.New(i18n.Tf("platform.pid_exited", map[string]any{"PID": pid}))
 	}
 	var created, exited, kernel, user windows.Filetime
 	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {

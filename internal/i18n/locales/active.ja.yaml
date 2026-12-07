@@ -260,3 +260,26 @@ doctor:
     other: "{{.Label}} 側（{{.Path}}）"
   hosts_ok:
     other: "{{.Name}}: 設定済み"
+platform:
+  binary_setting_missing:
+    other: "{{.Kind}} に指定したファイルがありません: {{.Setting}}"
+  binary_not_found:
+    other: "{{.Name}} が見つかりません"
+  localappdata_unset:
+    other: "LOCALAPPDATA が設定されていないため、状態ファイルの場所を決められません"
+  job_create_failed:
+    other: "子プロセス用の Job Object を作れません"
+  job_assign_failed:
+    other: "子プロセスを Job Object に入れられません"
+  pid_not_found:
+    other: "pid {{.PID}} のプロセスがありません"
+  pid_exited:
+    other: "pid {{.PID}} は終了しています"
+  stat_format:
+    other: "/proc/<pid>/stat の形式が想定と違います"
+  stat_fields:
+    other: "/proc/<pid>/stat の項目が足りません"
+  btime_missing:
+    other: "/proc/stat に btime がありません"
+  starttime_unsupported:
+    other: "この OS ではプロセスの起動時刻を取得できません"

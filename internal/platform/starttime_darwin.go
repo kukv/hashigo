@@ -3,10 +3,11 @@
 package platform
 
 import (
-	"fmt"
+	"errors"
 	"strconv"
 	"time"
 
+	"github.com/kukv/hashigo/internal/i18n"
 	"golang.org/x/sys/unix"
 )
 
@@ -26,7 +27,7 @@ func StartTime(pid int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if int(kp.Proc.P_pid) != pid {
-		return time.Time{}, fmt.Errorf("pid %d のプロセスがありません", pid)
+		return time.Time{}, errors.New(i18n.Tf("platform.pid_not_found", map[string]any{"PID": pid}))
 	}
 	tv := kp.Proc.P_starttime
 	return time.Unix(tv.Sec, int64(tv.Usec)*1000), nil
