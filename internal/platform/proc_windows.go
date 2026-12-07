@@ -72,3 +72,21 @@ func (c *Child) Kill() error { return windows.TerminateJobObject(c.job, 1) }
 
 // Close は Job Object のハンドルを閉じる。プロセスが終わったあとに呼ぶ。
 func (c *Child) Close() { _ = windows.CloseHandle(c.job) }
+
+// StartDetached は cmd を、見えないコンソールを持つ新しいプロセスグループで起動する。
+// 元の端末を閉じても止まらず、子の ssh.exe もウィンドウを開かない。
+func StartDetached(cmd *exec.Cmd) error {
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW | syscall.CREATE_NEW_PROCESS_GROUP}
+	return cmd.Start()
+}
+
+// StopProcess は pid のプロセスを終了させる。Windows には SIGTERM に当たるものが無い。
+// 子の ssh.exe は KILL_ON_JOB_CLOSE の Job Object に入っているので一緒に終わる。状態ファイルは呼び出し側が消す。
+func StopProcess(pid int) error {
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = p.Release() }()
+	return p.Kill()
+}

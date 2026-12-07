@@ -25,51 +25,71 @@ import (
 )
 
 func (a *app) upCmd() *cobra.Command {
-	var yes bool
+	var yes, detach, daemonChild bool
 	c := &cobra.Command{
 		Use:   "up <対象...>",
-		Short: "トンネルを起動する（Ctrl-C で全停止）",
+		Short: "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
+			if detach {
+				return a.upDetached(c, args, yes)
+			}
+			if daemonChild {
+				if err := a.openDaemonLog(c); err != nil {
+					return err
+				}
+			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			return a.up(ctx, c, args, yes)
 		},
 	}
 	c.Flags().BoolVarP(&yes, "yes", "y", false, "protected 環境の確認を省略する")
+	c.Flags().BoolVarP(&detach, "detach", "d", false, "バックグラウンドで起動する（止めるのは down、出力は logs）")
+	c.Flags().BoolVar(&daemonChild, daemonChildFlag, false, "up -d が起動した子として動く（内部用）")
+	_ = c.Flags().MarkHidden(daemonChildFlag)
 	return c
 }
 
 func (a *app) up(ctx context.Context, c *cobra.Command, args []string, yes bool) error {
-	cfg, path, err := a.load()
+	path, units, err := a.prepareUp(args, yes)
 	if err != nil {
 		return err
-	}
-	tunnels, err := cfg.Select(args)
-	if err != nil {
-		return err
-	}
-	if len(tunnels) == 0 {
-		return errors.New("起動するトンネルがありません")
-	}
-	built, err := a.buildUnits(cfg, tunnels)
-	if err != nil {
-		return err
-	}
-	if err := a.confirmProtected(cfg, tunnels, yes); err != nil {
-		return err
-	}
-	if err := checkPorts(tunnels, a.liveRuns()); err != nil {
-		return err
-	}
-	units := make([]supervisor.Unit, len(built))
-	for i, b := range built {
-		units[i] = b.unit()
 	}
 	w := c.ErrOrStderr()
 	sup := &supervisor.Supervisor{Out: w}
 	a.attachState(w, sup, path)
 	return sup.Run(ctx, units)
+}
+
+// prepareUp は設定を読み、起動前のチェック（protected の確認、ポートの使用）をしてユニットを組み立てる。
+func (a *app) prepareUp(args []string, yes bool) (string, []supervisor.Unit, error) {
+	cfg, path, err := a.load()
+	if err != nil {
+		return "", nil, err
+	}
+	tunnels, err := cfg.Select(args)
+	if err != nil {
+		return "", nil, err
+	}
+	if len(tunnels) == 0 {
+		return "", nil, errors.New("起動するトンネルがありません")
+	}
+	built, err := a.buildUnits(cfg, tunnels)
+	if err != nil {
+		return "", nil, err
+	}
+	if err := a.confirmProtected(cfg, tunnels, yes); err != nil {
+		return "", nil, err
+	}
+	if err := checkPorts(tunnels, a.liveRuns()); err != nil {
+		return "", nil, err
+	}
+	units := make([]supervisor.Unit, len(built))
+	for i, b := range built {
+		units[i] = b.unit()
+	}
+	return path, units, nil
 }
 
 // confirmProtected は protected の環境を含むとき、起動してよいかを確認する。
@@ -172,5 +192,5 @@ func (a *app) attachState(w io.Writer, sup *supervisor.Supervisor, configPath st
 	}
 	sup.State = state.New(dir, pid)
 	token, _ := platform.StartToken(pid)
-	sup.Base = state.Run{PID: pid, StartedAt: started, StartToken: token, Config: configPath}
+	sup.Base = state.Run{PID: pid, StartedAt: started, StartToken: token, Config: configPath, Log: a.logPath}
 }

@@ -121,3 +121,12 @@ func (h *Host) StateDir() (string, error) {
 	}
 	return filepath.Join(home, ".local", "state", "hashigo", "run"), nil
 }
+
+// LogDir は up -d のログを置くディレクトリを返す。状態ファイルのディレクトリと並べる。
+func (h *Host) LogDir() (string, error) {
+	d, err := h.StateDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(filepath.Dir(d), "log"), nil
+}

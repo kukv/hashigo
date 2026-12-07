@@ -31,3 +31,12 @@ func (c *Child) Kill() error { return syscall.Kill(-c.Process.Pid, syscall.SIGKI
 
 // Close は後片付けをする。Unix では何もしない。
 func (c *Child) Close() {}
+
+// StartDetached は cmd を新しいセッションで起動する。端末を閉じても止まらない。
+func StartDetached(cmd *exec.Cmd) error {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return cmd.Start()
+}
+
+// StopProcess は pid のプロセスに SIGTERM を送り、自分で後片付けをして終わるよう頼む。
+func StopProcess(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) }
