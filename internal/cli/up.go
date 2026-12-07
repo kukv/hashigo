@@ -184,7 +184,7 @@ func checkPorts(tunnels []*config.Tunnel, runs []state.Run) error {
 func (a *app) attachState(w io.Writer, sup *supervisor.Supervisor, configPath string) {
 	dir, err := a.d.Host.StateDir()
 	if err != nil {
-		_, _ = fmt.Fprintln(w, i18n.Tf("cli.up.state_file_warning", map[string]any{"Error": err.Error()}))
+		_, _ = fmt.Fprintln(w, i18n.Tf("cli.up.state_file_warning", map[string]any{"Err": err.Error()}))
 		return
 	}
 	pid := os.Getpid()

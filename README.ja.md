@@ -68,10 +68,10 @@ Windows では zip を展開し、`hashigo.exe` を `PATH` の通ったディレ
 2. カレントディレクトリの `hashigo.yaml`
 3. `$XDG_CONFIG_HOME/hashigo/config.yaml`（未設定なら `~/.config/hashigo/config.yaml`。Windows では `%USERPROFILE%\.config\hashigo\config.yaml`）
 
-`language`（`en` か `ja`）で表示言語を決めます。メインの設定ファイルの一番上にだけ書けます（include されたファイルには書けません）。省略すると `LC_ALL`、`LC_MESSAGES`、`LANG` の順に最初に設定されているものを使い、どれも無ければ英語です。
+`language`（`en` か `ja`）で表示言語を決めます。メインの設定ファイルの一番上の階層にだけ書けます（include されたファイルには書けません）。省略すると `LC_ALL`、`LC_MESSAGES`、`LANG` の順に最初に設定されているものを使い、どれも無ければ OS の言語設定（macOS / Windows）を使い、それも分からなければ英語です。
 
 ```yaml
-language: ja                         # 省略可。en か ja。メインのファイルの一番上に書く
+language: ja                         # 省略可。en か ja。メインのファイルの一番上の階層に書く
 hosts:
   bastion: { host: bastion.example.com, user: ec2-user }
   inner:   { host: 10.0.1.10, user: admin, via: bastion }   # via で多段にする

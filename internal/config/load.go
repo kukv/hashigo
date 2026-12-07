@@ -86,7 +86,7 @@ func (l *loader) loadFile(path string, from Source) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		l.problemf(from, "config.file_unreadable", map[string]any{"Error": err.Error()})
+		l.problemf(from, "config.file_unreadable", map[string]any{"Err": err.Error()})
 		return
 	}
 	l.cfg.Files = append(l.cfg.Files, path)

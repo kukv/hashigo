@@ -19,6 +19,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kukv/hashigo/internal/config"
 	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
@@ -156,6 +157,9 @@ func (a *app) detachedRuns(args []string) ([]state.Run, error) {
 		for _, t := range tunnels {
 			ids[t.ID()] = true
 		}
+	} else if p, err := config.Find(a.configPath, a.d.Host); err == nil {
+		// 設定ファイルが無くても down / logs は動くので、見つかったときだけ言語を決める。
+		a.applyLanguage(p)
 	}
 	var out []state.Run
 	for _, r := range a.liveRuns() {

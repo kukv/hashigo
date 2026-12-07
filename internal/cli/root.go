@@ -77,13 +77,20 @@ func (a *app) load() (*config.Config, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	if l := config.PeekLanguage(p); l != "" {
-		// 不正な値（ja-JP、JA など）は検証でエラーにするので、OS のロケールで言語を決める。
-		if l != "en" && l != "ja" {
-			l = ""
-		}
-		i18n.SetLanguage(i18n.Resolve(l, a.d.Locale))
-	}
+	a.applyLanguage(p)
 	cfg, err := config.Load(p)
 	return cfg, p, err
+}
+
+// applyLanguage は設定ファイルの language で表示言語を決める。language が無ければ何もしない。
+func (a *app) applyLanguage(path string) {
+	l := config.PeekLanguage(path)
+	if l == "" {
+		return
+	}
+	// 不正な値（ja-JP、JA など）は検証でエラーにするので、OS のロケールで言語を決める。
+	if l != "en" && l != "ja" {
+		l = ""
+	}
+	i18n.SetLanguage(i18n.Resolve(l, a.d.Locale))
 }

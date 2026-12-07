@@ -158,7 +158,7 @@ func TestPortsOwner(t *testing.T) {
 	cfg := loadConfig(t, "tunnels:\n  a: { host: x, forwards: [\"15432:db:5432\"] }\n  b: { host: y, forwards: [\"16379:r:6379\"] }\n")
 	runs := []state.Run{{PID: 7, Slots: []state.Slot{{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}}}}}
 	r := find(t, runDoctor(h, cfg, runs, func(string) bool { return true }), "local port conflicts")
-	if r.Level != Warn || !hasLine(r, "dev.db (up of pid 7) is in use") || !hasLine(r, "127.0.0.1:16379 (b): in use by a process outside hashigo") {
+	if r.Level != Warn || !hasLine(r, "in use by dev.db (up pid 7)") || !hasLine(r, "127.0.0.1:16379 (b): in use by a process outside hashigo") {
 		t.Errorf("ポート = %+v", r)
 	}
 }

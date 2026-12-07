@@ -34,7 +34,7 @@ func (v *validator) language() {
 	switch v.c.Language {
 	case "", "en", "ja":
 	default:
-		v.add(v.c.languageSrc, "config.language_invalid", map[string]any{"Value": v.c.Language})
+		v.add(v.c.languageSrc, "config.language_invalid", map[string]any{"Value": strconv.Quote(v.c.Language)})
 	}
 }
 

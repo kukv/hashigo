@@ -79,7 +79,7 @@ cli:
     ports_busy:
       other: "ローカルポートが使用中のため起動しません:\n  {{.List}}"
     state_file_warning:
-      other: "警告: 状態ファイルを使えません: {{.Error}}"
+      other: "警告: 状態ファイルを使えません: {{.Err}}"
   status:
     env:
       other: "環境"
@@ -102,7 +102,7 @@ cli:
 
 config:
   language_invalid:
-    other: 'language は en か ja で書きます: "{{.Value}}"'
+    other: 'language は en か ja で書きます: {{.Value}}'
   language_in_include:
     other: "language はメインの設定ファイルにだけ書けます"
   forward_format:
@@ -142,7 +142,7 @@ config:
   include_loop:
     other: 'include がループしています: {{.Path}}'
   file_unreadable:
-    other: '設定ファイルを読めません: {{.Error}}'
+    other: '設定ファイルを読めません: {{.Err}}'
   defaults_duplicate:
     other: 'defaults は {{.File}} でも定義されています'
   env_duplicate:

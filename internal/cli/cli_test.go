@@ -193,6 +193,27 @@ func TestConfigLanguageSwitchesLanguage(t *testing.T) {
 	}
 }
 
+// 対象を指定しない down / logs でも、設定の language が表示言語を決める。
+func TestNoArgDaemonCommandsUseConfigLanguage(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+
+	cases := map[string]string{
+		"logs": "動いているバックグラウンドの up がありません",
+		"down": "止めるバックグラウンドの up がありません",
+	}
+	for cmd, want := range cases {
+		p := writeConfig(t, "language: ja\n")
+		var errOut bytes.Buffer
+		d := Deps{Host: testHost(t), Stdout: &bytes.Buffer{}, Stderr: &errOut}
+		if code := Run(context.Background(), d, []string{cmd, "--config", p}); code == 0 {
+			t.Fatalf("%s: 動いている up が無いのに成功した", cmd)
+		}
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("%s: 日本語のメッセージが出ない: %q", cmd, errOut.String())
+		}
+	}
+}
+
 // language が不正なら OS のロケールで決めた言語でそのエラーを出す。
 func TestInvalidConfigLanguageFallsBackToLocale(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(language.English) })
@@ -245,7 +266,7 @@ func TestHelpInEnglish(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(language.English) })
 
 	japanese := regexp.MustCompile(`[ぁ-んァ-ン一-龥]`)
-	for _, args := range [][]string{{"--help"}, {"up", "--help"}, {"logs", "--help"}, {"down", "--help"}, {"status", "--help"}, {"doctor", "--help"}, {"cmd", "--help"}} {
+	for _, args := range [][]string{{"--help"}, {"up", "--help"}, {"logs", "--help"}, {"down", "--help"}, {"status", "--help"}, {"doctor", "--help"}, {"cmd", "--help"}, {"version", "--help"}, {"validate", "--help"}} {
 		var out bytes.Buffer
 		d := Deps{Host: testHost(t), Stdout: &out, Stderr: &bytes.Buffer{}}
 		if code := Run(context.Background(), d, args); code != 0 {
