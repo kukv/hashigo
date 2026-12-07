@@ -86,6 +86,13 @@ func TestParseDetailedForwardRemoteKeyName(t *testing.T) {
 	}
 }
 
+func TestParseDetailedForwardRemoteLocalKeyName(t *testing.T) {
+	_, err := parseDetailedForward("remote", "3000", "8080")
+	if err == nil || !strings.Contains(err.Error(), "local は") || strings.Contains(err.Error(), "remote は") {
+		t.Errorf("remote の local の書式エラーは local を名指しするべき: %v", err)
+	}
+}
+
 func TestListensLocally(t *testing.T) {
 	for typ, want := range map[ForwardType]bool{ForwardLocal: true, ForwardDynamic: true, ForwardRemote: false} {
 		if got := (Forward{Type: typ}).ListensLocally(); got != want {

@@ -66,15 +66,15 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 		if err != nil {
 			return Forward{}, err
 		}
-		h, p, err := parseDest(remote)
+		h, p, err := parseDest("remote", remote)
 		if err != nil {
 			return Forward{}, err
 		}
 		return Forward{Type: ForwardLocal, Bind: bind, Port: port, DestHost: h, DestPort: p}, nil
 	case ForwardRemote:
-		h, p, err := parseDest(local)
+		h, p, err := parseDest("local", local)
 		if err != nil {
-			return Forward{}, fmt.Errorf("remote の local が正しくありません: %w", err)
+			return Forward{}, err
 		}
 		if remote == "" {
 			return Forward{}, fmt.Errorf("remote に remote がありません")
@@ -121,11 +121,11 @@ func parseListen(key, s, defBind string) (string, int, error) {
 	return bind, port, nil
 }
 
-// parseDest は宛先の 宛先ホスト:宛先ポート を解釈する。
-func parseDest(s string) (string, int, error) {
+// parseDest（key は利用者が書いたキー名で、エラー文言に使う）は宛先の 宛先ホスト:宛先ポート を解釈する。
+func parseDest(key, s string) (string, int, error) {
 	h, p, err := net.SplitHostPort(s)
 	if err != nil || h == "" {
-		return "", 0, fmt.Errorf("remote は 宛先ホスト:宛先ポート の形式で書きます: %q", s)
+		return "", 0, fmt.Errorf("%s は 宛先ホスト:宛先ポート の形式で書きます: %q", key, s)
 	}
 	port, err := parsePort(p)
 	if err != nil {
