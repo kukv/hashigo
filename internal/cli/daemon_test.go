@@ -62,7 +62,7 @@ func TestUpDetachedLogsDown(t *testing.T) {
 
 	testutil.Eventually(t, 5*time.Second, func() bool {
 		_, out, _ := runHost(h, "logs", "--config", p, "prod.db")
-		return strings.Contains(out, "[prod.db] 起動しました")
+		return strings.Contains(out, "[prod.db] started")
 	}, "logs に up の出力が出ない")
 
 	code, out, errOut = runHost(h, "down")

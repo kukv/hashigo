@@ -12,7 +12,10 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/text/language"
+
 	"github.com/kukv/hashigo/internal/config"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 )
@@ -109,7 +112,7 @@ func TestPrint(t *testing.T) {
 		{Level: NA, Title: "d"},
 	}
 	Print(&out, rs)
-	want := "✓ a\n    x\n⚠ b\n✗ c\n- d: 対象外\n"
+	want := "✓ a\n    x\n⚠ b\n✗ c\n- d: n/a\n"
 	if out.String() != want {
 		t.Errorf("Print =\n%s\nwant\n%s", out.String(), want)
 	}
@@ -118,21 +121,31 @@ func TestPrint(t *testing.T) {
 	}
 }
 
+func TestPrintJapanese(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+	i18n.SetLanguage(language.Japanese)
+	var out bytes.Buffer
+	Print(&out, []Result{na("ssh")})
+	if want := "- ssh: 対象外\n"; out.String() != want {
+		t.Errorf("Print = %q, want %q", out.String(), want)
+	}
+}
+
 func TestLinuxSSHOnly(t *testing.T) {
 	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{
 		"/usr/bin/ssh -V": "OpenSSH_9.6p1, OpenSSL 3.0.13\n",
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
-	if r := find(t, rs, "実行環境"); r.Level != OK || !hasLine(r, "OS: linux") {
+	if r := find(t, rs, "runtime environment"); r.Level != OK || !hasLine(r, "OS: linux") {
 		t.Errorf("実行環境 = %+v", r)
 	}
 	if r := find(t, rs, "ssh"); r.Level != OK || !hasLine(r, "/usr/bin/ssh: OpenSSH_9.6p1") {
 		t.Errorf("ssh = %+v", r)
 	}
-	if r := find(t, rs, "ローカルポートの衝突"); r.Level != OK || !hasLine(r, "衝突なし") {
+	if r := find(t, rs, "local port conflicts"); r.Level != OK || !hasLine(r, "no conflicts") {
 		t.Errorf("ポート = %+v", r)
 	}
-	if r := find(t, rs, "ssh の config"); r.Level != OK || !hasLine(r, "ssh (/usr/bin/ssh, ssh_config: auto)") {
+	if r := find(t, rs, "ssh config"); r.Level != OK || !hasLine(r, "ssh (/usr/bin/ssh, ssh_config: auto)") {
 		t.Errorf("config = %+v", r)
 	}
 	if HasFail(rs) {
@@ -144,8 +157,8 @@ func TestPortsOwner(t *testing.T) {
 	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{"/usr/bin/ssh -V": "OpenSSH_9\n"})
 	cfg := loadConfig(t, "tunnels:\n  a: { host: x, forwards: [\"15432:db:5432\"] }\n  b: { host: y, forwards: [\"16379:r:6379\"] }\n")
 	runs := []state.Run{{PID: 7, Slots: []state.Slot{{Tunnel: "dev.db", Ports: []string{"127.0.0.1:15432"}}}}}
-	r := find(t, runDoctor(h, cfg, runs, func(string) bool { return true }), "ローカルポートの衝突")
-	if r.Level != Warn || !hasLine(r, "dev.db（pid 7 の up）が使用中") || !hasLine(r, "127.0.0.1:16379（b）: hashigo 外のプロセスが使用中") {
+	r := find(t, runDoctor(h, cfg, runs, func(string) bool { return true }), "local port conflicts")
+	if r.Level != Warn || !hasLine(r, "dev.db (up of pid 7) is in use") || !hasLine(r, "127.0.0.1:16379 (b): in use by a process outside hashigo") {
 		t.Errorf("ポート = %+v", r)
 	}
 }
@@ -153,8 +166,8 @@ func TestPortsOwner(t *testing.T) {
 func TestPortsSkipsRemote(t *testing.T) {
 	h := newHost(nil, map[string]string{"ssh": "/usr/bin/ssh"}, fakeRunner{"/usr/bin/ssh -V": "OpenSSH_9\n"})
 	cfg := loadConfig(t, "tunnels:\n  rt: { host: x, forwards: [{ type: remote, remote: 8080, local: \"localhost:3000\" }] }\n")
-	r := find(t, runDoctor(h, cfg, nil, func(string) bool { return true }), "ローカルポートの衝突")
-	if r.Level != OK || !hasLine(r, "衝突なし") {
+	r := find(t, runDoctor(h, cfg, nil, func(string) bool { return true }), "local port conflicts")
+	if r.Level != OK || !hasLine(r, "no conflicts") {
 		t.Errorf("remote だけなら衝突なし: %+v", r)
 	}
 }

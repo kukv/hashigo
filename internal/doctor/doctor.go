@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kukv/hashigo/internal/config"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 )
@@ -31,8 +32,8 @@ type Result struct {
 }
 
 // line は詳細を1行足し、l が今の結果より悪ければ結果を l にする。
-func (r *Result) line(l Level, format string, args ...any) {
-	r.Lines = append(r.Lines, fmt.Sprintf(format, args...))
+func (r *Result) line(l Level, id string, data map[string]any) {
+	r.Lines = append(r.Lines, i18n.Tf(id, data))
 	if l > r.Level {
 		r.Level = l
 	}
@@ -75,7 +76,7 @@ var marks = map[Level]string{OK: "✓", Warn: "⚠", Fail: "✗"}
 func Print(w io.Writer, rs []Result) {
 	for _, r := range rs {
 		if r.Level == NA {
-			_, _ = fmt.Fprintf(w, "- %s: 対象外\n", r.Title)
+			_, _ = fmt.Fprintf(w, "- %s: %s\n", r.Title, i18n.T("doctor.na"))
 		} else {
 			_, _ = fmt.Fprintf(w, "%s %s\n", marks[r.Level], r.Title)
 		}
@@ -96,12 +97,12 @@ func HasFail(rs []Result) bool {
 }
 
 // version は bin arg を実行し、出力の1行目を返す。ssh -V は stderr に出すので stderr も取り込む。
-func (c *checker) version(bin, arg string) (Level, string) {
+func (c *checker) version(bin, arg string) (Level, string, map[string]any) {
 	out, err := c.e.Host.Runner(platform.RunOptions{Combined: true}).Output(c.ctx, bin, arg)
 	if err != nil {
-		return Fail, fmt.Sprintf("%s: %s を実行できません: %s", bin, arg, platform.ErrText(err))
+		return Fail, "doctor.ssh_run_failed", map[string]any{"Bin": bin, "Arg": arg, "Err": platform.ErrText(err)}
 	}
-	return OK, fmt.Sprintf("%s: %s", bin, firstLine(out))
+	return OK, "doctor.ssh_version", map[string]any{"Bin": bin, "Line": firstLine(out)}
 }
 
 func firstLine(b []byte) string {

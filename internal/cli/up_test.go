@@ -67,7 +67,7 @@ func TestUpRunsAndStops(t *testing.T) {
 	if code := waitCode(t, done); code != 0 {
 		t.Fatalf("Ctrl-C で止めたら終了コード 0: %d\n%s", code, stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "[prod.db] 停止しました") {
+	if !strings.Contains(stderr.String(), "[prod.db] stopped") {
 		t.Errorf("stderr = %s", stderr.String())
 	}
 }
@@ -114,7 +114,7 @@ func TestUpPortBusy(t *testing.T) {
 	if code := waitCode(t, done); code != 1 || !strings.Contains(stderr.String(), "in use") {
 		t.Fatalf("使用中のポートがあれば起動しない: code=%d %s", code, stderr.String())
 	}
-	if strings.Contains(stderr.String(), "起動しました") {
+	if strings.Contains(stderr.String(), "started") {
 		t.Error("何も起動してはいけない")
 	}
 	if !strings.Contains(stderr.String(), "a process outside hashigo") {

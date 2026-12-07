@@ -181,3 +181,82 @@ config:
     other: 'remote listen port {{.Port}} is duplicated'
   local_port_duplicate:
     other: 'local port {{.Port}} is also used by {{.Prev}}'
+supervisor:
+  all_exited:
+    other: 'all tunnels have exited'
+  state_remove_failed:
+    other: 'warning: cannot remove the state file: {{.Err}}'
+  state_write_failed:
+    other: 'warning: cannot write the state file: {{.Err}}'
+  prepare_failed:
+    other: 'failed to prepare: {{.Err}}'
+  start_failed:
+    other: 'failed to start: {{.Err}}'
+  no_reconnect:
+    other: 'not reconnecting because reconnect is false'
+  reconnecting:
+    other: 'reconnecting in {{.Seconds}}s'
+  stopped:
+    other: 'stopped'
+  process_count_changed:
+    other: 'the number of processes to start changed (process {{.N}} is missing)'
+  started:
+    other: 'started (pid {{.PID}})'
+  exited:
+    other: 'exited: {{.Reason}}'
+  exit_code_zero:
+    other: 'exit code 0'
+  connected:
+    other: 'connection confirmed'
+  recovered:
+    other: 'recovered'
+  unhealthy:
+    other: 'cannot connect to {{.Addr}}'
+doctor:
+  na:
+    other: 'n/a'
+  title:
+    platform:
+      other: 'runtime environment'
+    ssh:
+      other: 'ssh'
+    ports:
+      other: 'local port conflicts'
+    ssh_config:
+      other: 'ssh config'
+    identity_files:
+      other: 'key files (IdentityFile)'
+    hosts:
+      other: 'missing hosts entries'
+  os:
+    other: 'OS: {{.OS}}'
+  tunnel_error:
+    other: '{{.ID}}: {{.Err}}'
+  ssh_version:
+    other: '{{.Bin}}: {{.Line}}'
+  ssh_run_failed:
+    other: '{{.Bin}}: cannot run {{.Arg}}: {{.Err}}'
+  port_in_use_hashigo:
+    other: '{{.Listen}}: {{.Tunnel}} (up of pid {{.PID}}) is in use'
+  port_in_use_other:
+    other: '{{.Listen}} ({{.ID}}): in use by a process outside hashigo'
+  no_conflicts:
+    other: 'no conflicts'
+  ssh_config_line:
+    other: 'ssh ({{.Bin}}, ssh_config: {{.Config}}): {{.Detail}}'
+  ssh_g_failed:
+    other: '{{.ID}}: ssh -G failed: {{.Err}}'
+  no_key_files:
+    other: '{{.ID}}: no key files found ({{.Missing}})'
+  key_files:
+    other: '{{.ID}}: {{.Files}}'
+  hosts_unreadable:
+    other: 'cannot read {{.Path}}: {{.Err}}'
+  hosts_missing:
+    other: '"127.0.0.1 {{.Name}}" is missing from {{.Files}} ({{.ID}})'
+  hosts_join:
+    other: ' and '
+  hosts_label:
+    other: '{{.Label}} side ({{.Path}})'
+  hosts_ok:
+    other: '{{.Name}}: configured'

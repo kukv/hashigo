@@ -14,7 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/text/language"
+
 	"github.com/kukv/hashigo/internal/driver"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/state"
 	"github.com/kukv/hashigo/internal/testutil"
 	"github.com/kukv/hashigo/internal/testutil/fakebin"
@@ -79,7 +82,7 @@ func TestStopOnCancel(t *testing.T) {
 	if testutil.PortOpen(port) {
 		t.Error("停止後もポートが開いている")
 	}
-	if s := out.String(); !strings.Contains(s, "[a] 起動しました") || !strings.Contains(s, "[a] 停止しました") {
+	if s := out.String(); !strings.Contains(s, "[a] started") || !strings.Contains(s, "[a] stopped") {
 		t.Errorf("出力 = %s", s)
 	}
 }
@@ -109,7 +112,7 @@ func TestOtherSlotsKeepRunning(t *testing.T) {
 	cancel, done := start(t, &Supervisor{Out: &out},
 		fakeUnit("a", pa, "FAKE_EXIT_AFTER=300ms"), fakeUnit("b", pb))
 	testutil.WaitPort(t, pb, 5*time.Second)
-	testutil.Eventually(t, 5*time.Second, func() bool { return strings.Contains(out.String(), "[a] 終了しました") }, "a の終了が出力されない")
+	testutil.Eventually(t, 5*time.Second, func() bool { return strings.Contains(out.String(), "[a] exited") }, "a の終了が出力されない")
 
 	if !testutil.PortOpen(pb) {
 		t.Error("a が終了しても b は動き続ける")
@@ -117,6 +120,21 @@ func TestOtherSlotsKeepRunning(t *testing.T) {
 	cancel()
 	if err := wait(t, done); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestErrAllExitedIsTranslatedAtDisplay(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(language.English) })
+	i18n.SetLanguage(language.English)
+	if got := ErrAllExited.Error(); got != "all tunnels have exited" {
+		t.Errorf("English = %q", got)
+	}
+	i18n.SetLanguage(language.Japanese)
+	if got := ErrAllExited.Error(); got != "すべてのトンネルが終了しました" {
+		t.Errorf("Japanese = %q", got)
+	}
+	if !errors.Is(fmt.Errorf("x: %w", ErrAllExited), ErrAllExited) {
+		t.Error("errors.Is で ErrAllExited と判定できない")
 	}
 }
 
@@ -146,7 +164,7 @@ func TestStartFailure(t *testing.T) {
 	if err := wait(t, done); !errors.Is(err, ErrAllExited) {
 		t.Fatalf("起動できなければ終了扱い: %v", err)
 	}
-	if !strings.Contains(out.String(), "[x] 起動できませんでした") {
+	if !strings.Contains(out.String(), "[x] failed to start") {
 		t.Errorf("出力 = %s", out.String())
 	}
 	if got := s.Slots()[0].State; got != state.Failed {
@@ -220,7 +238,7 @@ func TestBackoffDoubles(t *testing.T) {
 			t.Errorf("%d 回目の待ち = %s, want %s", i+1, got, w*time.Second)
 		}
 	}
-	if s := out.String(); !strings.Contains(s, "[a] 1s 後に再接続します") || !strings.Contains(s, "[a] 60s 後に再接続します") {
+	if s := out.String(); !strings.Contains(s, "[a] reconnecting in 1s") || !strings.Contains(s, "[a] reconnecting in 60s") {
 		t.Errorf("出力 = %s", s)
 	}
 }
@@ -251,7 +269,7 @@ func (d *flakyDriver) Prepare(ctx context.Context) ([]driver.ProcessSpec, error)
 	defer d.mu.Unlock()
 	if d.fails > 0 {
 		d.fails--
-		return nil, errors.New("鍵ファイルがありません")
+		return nil, errors.New("missing key file")
 	}
 	return d.staticDriver.Prepare(ctx)
 }
@@ -271,7 +289,7 @@ func TestPrepareFailureRetries(t *testing.T) {
 	if got := clk.Waits(); len(got) != 2 || got[0] != time.Second || got[1] != 2*time.Second {
 		t.Errorf("待ち = %v", got)
 	}
-	if !strings.Contains(out.String(), "[a] 準備に失敗しました: 鍵ファイルがありません") {
+	if !strings.Contains(out.String(), "[a] failed to prepare: missing key file") {
 		t.Errorf("出力 = %s", out.String())
 	}
 }
@@ -283,7 +301,7 @@ func TestNoReconnectFails(t *testing.T) {
 	if err := wait(t, done); !errors.Is(err, ErrAllExited) {
 		t.Fatal(err)
 	}
-	if got := s.Slots()[0]; got.State != state.Failed || !strings.Contains(got.LastError, "reconnect: false") {
+	if got := s.Slots()[0]; got.State != state.Failed || !strings.Contains(got.LastError, "reconnect is false") {
 		t.Errorf("状態 = %+v", got)
 	}
 }
@@ -316,7 +334,7 @@ func TestHealthUp(t *testing.T) {
 	}
 	cancel()
 	_ = wait(t, done)
-	if !strings.Contains(out.String(), "[a] 接続を確認しました") {
+	if !strings.Contains(out.String(), "[a] connection confirmed") {
 		t.Errorf("出力 = %s", out.String())
 	}
 }
@@ -336,7 +354,7 @@ func TestRemotePortsInSlot(t *testing.T) {
 	}
 	cancel()
 	_ = wait(t, done)
-	if strings.Contains(out.String(), "接続を確認しました") {
+	if strings.Contains(out.String(), "connection confirmed") {
 		t.Errorf("ローカルポートが無いのに接続確認を出している: %s", out.String())
 	}
 }
@@ -356,7 +374,7 @@ func TestHealthUnhealthyDoesNotKill(t *testing.T) {
 	}
 	cancel()
 	_ = wait(t, done)
-	if want := fmt.Sprintf("[a] unhealthy: 127.0.0.1:%d に接続できません", closed); !strings.Contains(out.String(), want) {
+	if want := fmt.Sprintf("[a] unhealthy: cannot connect to 127.0.0.1:%d", closed); !strings.Contains(out.String(), want) {
 		t.Errorf("出力 = %s", out.String())
 	}
 }
@@ -404,7 +422,7 @@ func TestStateFileWriteErrorWarnsOnce(t *testing.T) {
 	testutil.Eventually(t, 5*time.Second, func() bool { return firstState(s) == state.Up }, "up にならない")
 	cancel()
 	_ = wait(t, done)
-	if n := strings.Count(out.String(), "状態ファイルを書けません"); n != 1 {
+	if n := strings.Count(out.String(), "cannot write the state file"); n != 1 {
 		t.Errorf("警告は1回だけ: %d 回\n%s", n, out.String())
 	}
 }

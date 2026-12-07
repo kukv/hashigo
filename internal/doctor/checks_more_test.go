@@ -12,7 +12,7 @@ func TestAllItems(t *testing.T) {
 	})
 	rs := runDoctor(h, loadConfig(t, sshYAML), nil, closed)
 	want := []string{
-		"実行環境", "ssh", "ローカルポートの衝突", "ssh の config", "鍵ファイル（IdentityFile）", "hosts の設定漏れ",
+		"runtime environment", "ssh", "local port conflicts", "ssh config", "key files (IdentityFile)", "missing hosts entries",
 	}
 	if len(rs) != len(want) {
 		t.Fatalf("項目の数 = %d", len(rs))
@@ -34,8 +34,8 @@ func TestIdentityFiles(t *testing.T) {
 		"/usr/bin/ssh -G -- ec2-user@bastion": "identityfile ~/.ssh/id_rsa\nidentityfile ~/.ssh/id_ed25519\n",
 		"/usr/bin/ssh -G -- app1":             "identityfile ~/.ssh/id_rsa\n",
 	})
-	r := find(t, runDoctor(h, cfg, nil, closed), "鍵ファイル（IdentityFile）")
-	if r.Level != Warn || !hasLine(r, "db: /home/u/.ssh/id_ed25519") || !hasLine(r, "web: 鍵ファイルが1つも見つかりません") {
+	r := find(t, runDoctor(h, cfg, nil, closed), "key files (IdentityFile)")
+	if r.Level != Warn || !hasLine(r, "db: /home/u/.ssh/id_ed25519") || !hasLine(r, "web: no key files found") {
 		t.Errorf("IdentityFile = %+v", r)
 	}
 }
@@ -45,15 +45,15 @@ func TestHostsCheck(t *testing.T) {
 	run := fakeRunner{"/usr/bin/ssh -V": "OpenSSH\n", "/usr/bin/ssh -G -- app1": ""}
 	paths := map[string]string{"ssh": "/usr/bin/ssh"}
 	h := newHost(map[string]string{"/etc/hosts": "127.0.0.1 localhost\n"}, paths, run)
-	r := find(t, runDoctor(h, cfg, nil, closed), "hosts の設定漏れ")
-	if r.Level != Warn || !hasLine(r, "「127.0.0.1 app.local」が /etc/hostsにありません") {
+	r := find(t, runDoctor(h, cfg, nil, closed), "missing hosts entries")
+	if r.Level != Warn || !hasLine(r, "\"127.0.0.1 app.local\" is missing from /etc/hosts") {
 		t.Errorf("hosts = %+v", r)
 	}
 	h = newHost(map[string]string{"/etc/hosts": "127.0.0.1 localhost app.local\n"}, paths, run)
-	if r := find(t, runDoctor(h, cfg, nil, closed), "hosts の設定漏れ"); r.Level != OK || !hasLine(r, "app.local: 設定済み") {
+	if r := find(t, runDoctor(h, cfg, nil, closed), "missing hosts entries"); r.Level != OK || !hasLine(r, "app.local: configured") {
 		t.Errorf("設定済み = %+v", r)
 	}
-	if r := find(t, runDoctor(h, loadConfig(t, sshYAML), nil, closed), "hosts の設定漏れ"); r.Level != NA {
+	if r := find(t, runDoctor(h, loadConfig(t, sshYAML), nil, closed), "missing hosts entries"); r.Level != NA {
 		t.Errorf("hostname が無ければ対象外: %+v", r)
 	}
 }

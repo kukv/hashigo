@@ -4,12 +4,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 )
 
 // 5. IdentityFile の存在。ssh -G は既定の鍵も列挙するので、1つも存在しないときだけ警告する
 func (c *checker) identityFiles() Result {
-	const title = "鍵ファイル（IdentityFile）"
+	title := i18n.T("doctor.title.identity_files")
 	ts := c.e.Tunnels
 	if len(ts) == 0 {
 		return na(title)
@@ -40,7 +41,7 @@ func (c *checker) identityFiles() Result {
 		args = append(args, "--", route.Dest)
 		out, err := h.Run.Output(c.ctx, bin, args...)
 		if err != nil {
-			r.line(Warn, "%s: ssh -G に失敗しました: %s", t.ID(), platform.ErrText(err))
+			r.line(Warn, "doctor.ssh_g_failed", map[string]any{"ID": t.ID(), "Err": platform.ErrText(err)})
 			continue
 		}
 		var found, missing []string
@@ -53,9 +54,9 @@ func (c *checker) identityFiles() Result {
 			}
 		}
 		if len(found) == 0 {
-			r.line(Warn, "%s: 鍵ファイルが1つも見つかりません（%s）", t.ID(), strings.Join(missing, ", "))
+			r.line(Warn, "doctor.no_key_files", map[string]any{"ID": t.ID(), "Missing": strings.Join(missing, ", ")})
 		} else {
-			r.line(OK, "%s: %s", t.ID(), strings.Join(found, ", "))
+			r.line(OK, "doctor.key_files", map[string]any{"ID": t.ID(), "Files": strings.Join(found, ", ")})
 		}
 	}
 	return r
@@ -84,7 +85,7 @@ func (c *checker) localPath(p string) string {
 
 // 6. hosts の設定漏れ。ブラウザなどが名前解決に使う hosts ファイルを確認する
 func (c *checker) hosts() Result {
-	const title = "hosts の設定漏れ"
+	title := i18n.T("doctor.title.hosts")
 	var ts []string
 	ids := map[string]string{}
 	for _, t := range c.e.Tunnels {
@@ -104,7 +105,7 @@ func (c *checker) hosts() Result {
 		for _, f := range files {
 			data, err := h.ReadFile(f.Path)
 			if err != nil {
-				r.line(Warn, "%s を読めません: %v", f.Path, err)
+				r.line(Warn, "doctor.hosts_unreadable", map[string]any{"Path": f.Path, "Err": err})
 				continue
 			}
 			if !platform.HostsHas(data, name) {
@@ -112,9 +113,9 @@ func (c *checker) hosts() Result {
 			}
 		}
 		if len(missing) > 0 {
-			r.line(Warn, "「127.0.0.1 %s」が %sにありません（%s）", name, strings.Join(missing, "と"), ids[name])
+			r.line(Warn, "doctor.hosts_missing", map[string]any{"Name": name, "Files": strings.Join(missing, i18n.T("doctor.hosts_join")), "ID": ids[name]})
 		} else {
-			r.line(OK, "%s: 設定済み", name)
+			r.line(OK, "doctor.hosts_ok", map[string]any{"Name": name})
 		}
 	}
 	return r
@@ -124,5 +125,5 @@ func hostsLabel(f platform.HostsFile) string {
 	if f.Label == "" {
 		return f.Path
 	}
-	return f.Label + " 側（" + f.Path + "）"
+	return i18n.Tf("doctor.hosts_label", map[string]any{"Label": f.Label, "Path": f.Path})
 }

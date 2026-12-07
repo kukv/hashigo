@@ -181,3 +181,82 @@ config:
     other: 'リモートの待ち受けポート {{.Port}} が重複しています'
   local_port_duplicate:
     other: 'ローカルポート {{.Port}} は {{.Prev}} と重複しています'
+supervisor:
+  all_exited:
+    other: "すべてのトンネルが終了しました"
+  state_remove_failed:
+    other: "警告: 状態ファイルを削除できません: {{.Err}}"
+  state_write_failed:
+    other: "警告: 状態ファイルを書けません: {{.Err}}"
+  prepare_failed:
+    other: "準備に失敗しました: {{.Err}}"
+  start_failed:
+    other: "起動できませんでした: {{.Err}}"
+  no_reconnect:
+    other: "reconnect: false のため再接続しません"
+  reconnecting:
+    other: "{{.Seconds}}s 後に再接続します"
+  stopped:
+    other: "停止しました"
+  process_count_changed:
+    other: "起動するプロセスの数が変わりました（{{.N}} 個目がありません）"
+  started:
+    other: "起動しました (pid {{.PID}})"
+  exited:
+    other: "終了しました: {{.Reason}}"
+  exit_code_zero:
+    other: "終了コード 0"
+  connected:
+    other: "接続を確認しました"
+  recovered:
+    other: "回復しました"
+  unhealthy:
+    other: "{{.Addr}} に接続できません"
+doctor:
+  na:
+    other: "対象外"
+  title:
+    platform:
+      other: "実行環境"
+    ssh:
+      other: "ssh"
+    ports:
+      other: "ローカルポートの衝突"
+    ssh_config:
+      other: "ssh の config"
+    identity_files:
+      other: "鍵ファイル（IdentityFile）"
+    hosts:
+      other: "hosts の設定漏れ"
+  os:
+    other: "OS: {{.OS}}"
+  tunnel_error:
+    other: "{{.ID}}: {{.Err}}"
+  ssh_version:
+    other: "{{.Bin}}: {{.Line}}"
+  ssh_run_failed:
+    other: "{{.Bin}}: {{.Arg}} を実行できません: {{.Err}}"
+  port_in_use_hashigo:
+    other: "{{.Listen}}: {{.Tunnel}}（pid {{.PID}} の up）が使用中"
+  port_in_use_other:
+    other: "{{.Listen}}（{{.ID}}）: hashigo 外のプロセスが使用中"
+  no_conflicts:
+    other: "衝突なし"
+  ssh_config_line:
+    other: "ssh ({{.Bin}}, ssh_config: {{.Config}}): {{.Detail}}"
+  ssh_g_failed:
+    other: "{{.ID}}: ssh -G に失敗しました: {{.Err}}"
+  no_key_files:
+    other: "{{.ID}}: 鍵ファイルが1つも見つかりません（{{.Missing}}）"
+  key_files:
+    other: "{{.ID}}: {{.Files}}"
+  hosts_unreadable:
+    other: "{{.Path}} を読めません: {{.Err}}"
+  hosts_missing:
+    other: "「127.0.0.1 {{.Name}}」が {{.Files}}にありません（{{.ID}}）"
+  hosts_join:
+    other: "と"
+  hosts_label:
+    other: "{{.Label}} 側（{{.Path}}）"
+  hosts_ok:
+    other: "{{.Name}}: 設定済み"

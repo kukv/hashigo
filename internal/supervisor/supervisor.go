@@ -15,12 +15,18 @@ import (
 	"time"
 
 	"github.com/kukv/hashigo/internal/driver"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 )
 
 // ErrAllExited は、停止の指示が無いまま全スロットが failed になったことを表す。
-var ErrAllExited = errors.New("すべてのトンネルが終了しました")
+var ErrAllExited error = &msgError{id: "supervisor.all_exited"}
+
+// msgError は表示する時点で訳すエラー。errors.Is はポインタの同一性で比べる。
+type msgError struct{ id string }
+
+func (e *msgError) Error() string { return i18n.T(e.id) }
 
 const (
 	minBackoff  = time.Second
@@ -108,7 +114,7 @@ func (s *Supervisor) Run(ctx context.Context, units []Unit) error {
 	wg.Wait()
 	if s.State != nil {
 		if err := s.State.Remove(); err != nil {
-			s.out.printf("警告: 状態ファイルを削除できません: %v\n", err)
+			s.out.printf("%s\n", i18n.Tf("supervisor.state_remove_failed", map[string]any{"Err": err}))
 		}
 	}
 	if ctx.Err() != nil {
@@ -151,7 +157,7 @@ func (s *Supervisor) changed() {
 	r := s.Base
 	r.Slots = s.Slots()
 	if err := s.State.Write(r); err != nil {
-		s.warnOnce.Do(func() { s.out.printf("警告: 状態ファイルを書けません: %v\n", err) })
+		s.warnOnce.Do(func() { s.out.printf("%s\n", i18n.Tf("supervisor.state_write_failed", map[string]any{"Err": err})) })
 	}
 }
 
@@ -167,7 +173,7 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 				s.stopped(sl)
 				return
 			}
-			s.out.printf("%s準備に失敗しました: %v\n", sl.label, err)
+			s.out.printf("%s%s\n", sl.label, i18n.Tf("supervisor.prepare_failed", map[string]any{"Err": err}))
 			lastErr = err.Error()
 		} else {
 			started := clk.Now()
@@ -178,7 +184,7 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 				s.stopped(sl)
 				return
 			case res.startErr != nil:
-				s.fail(sl, "起動できませんでした: "+res.startErr.Error())
+				s.fail(sl, i18n.Tf("supervisor.start_failed", map[string]any{"Err": res.startErr}))
 				return
 			}
 			if ctx.Err() != nil {
@@ -190,7 +196,7 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 		s.update(sl, func(st *state.Slot) { st.LastError = lastErr })
 
 		if !sl.unit.Reconnect {
-			s.fail(sl, "reconnect: false のため再接続しません")
+			s.fail(sl, i18n.T("supervisor.no_reconnect"))
 			return
 		}
 		if ranFor >= stableAfter {
@@ -200,7 +206,7 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 		s.update(sl, func(st *state.Slot) {
 			st.State, st.NextRetryAt, st.ChildPID, st.Healthy = state.Backoff, &next, 0, false
 		})
-		s.out.printf("%s%ds 後に再接続します\n", sl.label, int(delay/time.Second))
+		s.out.printf("%s%s\n", sl.label, i18n.Tf("supervisor.reconnecting", map[string]any{"Seconds": int(delay / time.Second)}))
 		select {
 		case <-ctx.Done():
 			s.stopped(sl)
@@ -223,7 +229,7 @@ func (s *Supervisor) stopped(sl *slot) {
 	s.update(sl, func(st *state.Slot) {
 		st.State, st.ChildPID, st.NextRetryAt, st.Healthy = state.Stopped, 0, nil, false
 	})
-	s.out.printf("%s停止しました\n", sl.label)
+	s.out.printf("%s%s\n", sl.label, i18n.T("supervisor.stopped"))
 }
 
 func (s *Supervisor) fail(sl *slot, reason string) {
@@ -240,7 +246,7 @@ func (s *Supervisor) prepare(ctx context.Context, sl *slot) (driver.ProcessSpec,
 		return driver.ProcessSpec{}, err
 	}
 	if sl.index >= len(specs) {
-		return driver.ProcessSpec{}, fmt.Errorf("起動するプロセスの数が変わりました（%d 個目がありません）", sl.index+1)
+		return driver.ProcessSpec{}, errors.New(i18n.Tf("supervisor.process_count_changed", map[string]any{"N": sl.index + 1}))
 	}
 	sp := specs[sl.index]
 	s.update(sl, func(st *state.Slot) { st.Ports, st.RemotePorts = portStrings(sp.Ports), remoteStrings(sp.Remote) })
@@ -263,11 +269,11 @@ func (s *Supervisor) runOnce(ctx context.Context, sl *slot, sp driver.ProcessSpe
 
 	child, err := platform.StartChild(cmd)
 	if err != nil {
-		s.out.printf("%s起動できませんでした: %v\n", sl.label, err)
+		s.out.printf("%s%s\n", sl.label, i18n.Tf("supervisor.start_failed", map[string]any{"Err": err}))
 		return runResult{startErr: err}
 	}
 	defer child.Close()
-	s.out.printf("%s起動しました (pid %d)\n", sl.label, child.Process.Pid)
+	s.out.printf("%s%s\n", sl.label, i18n.Tf("supervisor.started", map[string]any{"PID": child.Process.Pid}))
 	s.update(sl, func(st *state.Slot) { st.ChildPID, st.State = child.Process.Pid, state.Starting })
 
 	done := make(chan error, 1)
@@ -280,7 +286,7 @@ func (s *Supervisor) runOnce(ctx context.Context, sl *slot, sp driver.ProcessSpe
 	select {
 	case err := <-done:
 		lw.flush()
-		s.out.printf("%s終了しました: %s\n", sl.label, exitText(err))
+		s.out.printf("%s%s\n", sl.label, i18n.Tf("supervisor.exited", map[string]any{"Reason": exitText(err)}))
 		return runResult{err: err}
 	case <-ctx.Done():
 		s.stop(child, done)
@@ -345,11 +351,11 @@ func (s *Supervisor) health(ctx context.Context, sl *slot, sp driver.ProcessSpec
 		})
 		switch {
 		case cur == state.Up && prev == state.Starting && len(sp.Ports) > 0:
-			s.out.printf("%s接続を確認しました\n", sl.label)
+			s.out.printf("%s%s\n", sl.label, i18n.T("supervisor.connected"))
 		case cur == state.Up && prev == state.Unhealthy:
-			s.out.printf("%s回復しました\n", sl.label)
+			s.out.printf("%s%s\n", sl.label, i18n.T("supervisor.recovered"))
 		case cur == state.Unhealthy && prev != state.Unhealthy:
-			s.out.printf("%sunhealthy: %s に接続できません\n", sl.label, bad)
+			s.out.printf("%sunhealthy: %s\n", sl.label, i18n.Tf("supervisor.unhealthy", map[string]any{"Addr": bad}))
 		}
 	}
 }
@@ -385,7 +391,7 @@ func remoteStrings(ls []driver.Listen) []string {
 
 func exitText(err error) string {
 	if err == nil {
-		return "終了コード 0"
+		return i18n.T("supervisor.exit_code_zero")
 	}
 	return err.Error()
 }
