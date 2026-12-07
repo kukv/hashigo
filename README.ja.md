@@ -47,6 +47,19 @@ Windows では zip を展開し、`hashigo.exe` を `PATH` の通ったディレ
     cd hashigo
     make build   # bin/hashigo
 
+### シェル補完
+
+`hashigo completion <shell>` が補完スクリプトを出力します。サブコマンドとフラグに加えて、`up` / `cmd` / `down` / `logs` / `status` / `doctor` の対象（`環境.名前`、環境名、グループ名、トップレベルのトンネル名）を設定ファイルから補完します。`--config` を指定していればそのファイルを読みます。設定ファイルが読めないときは、対象の候補を出しません。
+
+    # bash（bash-completion が必要）
+    echo 'source <(hashigo completion bash)' >> ~/.bashrc
+    # zsh（compinit を有効にしておく）
+    echo 'source <(hashigo completion zsh)' >> ~/.zshrc
+    # fish
+    hashigo completion fish > ~/.config/fish/completions/hashigo.fish
+    # PowerShell
+    Add-Content $PROFILE 'hashigo completion powershell | Out-String | Invoke-Expression'
+
 ## 設定ファイル
 
 次の順に探し、最初に見つかったファイルを使います。

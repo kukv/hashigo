@@ -181,8 +181,9 @@ func runTunnels(r state.Run) string {
 
 func (a *app) downCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "down [対象...]",
-		Short: "バックグラウンドの up を止める（対象のトンネルを含む up を丸ごと止める）",
+		Use:               "down [対象...]",
+		Short:             "バックグラウンドの up を止める（対象のトンネルを含む up を丸ごと止める）",
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			runs, err := a.detachedRuns(args)
 			if err != nil {
@@ -230,8 +231,9 @@ func stopRun(r state.Run, stateDir string) error {
 func (a *app) logsCmd() *cobra.Command {
 	var follow bool
 	c := &cobra.Command{
-		Use:   "logs [対象...]",
-		Short: "バックグラウンドの up の出力を表示する",
+		Use:               "logs [対象...]",
+		Short:             "バックグラウンドの up の出力を表示する",
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			runs, err := a.detachedRuns(args)
 			if err != nil {

@@ -10,9 +10,10 @@ import (
 
 func (a *app) cmdCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "cmd <対象...>",
-		Short: "生成される ssh コマンドを表示する（接続はしない）",
-		Args:  cobra.MinimumNArgs(1),
+		Use:               "cmd <対象...>",
+		Short:             "生成される ssh コマンドを表示する（接続はしない）",
+		Args:              cobra.MinimumNArgs(1),
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			cfg, _, err := a.load()
 			if err != nil {

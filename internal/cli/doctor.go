@@ -8,8 +8,9 @@ import (
 
 func (a *app) doctorCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "doctor [対象...]",
-		Short: "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）",
+		Use:               "doctor [対象...]",
+		Short:             "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）",
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()
 			cfg, _, err := a.load()

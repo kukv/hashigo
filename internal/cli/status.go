@@ -19,8 +19,9 @@ import (
 
 func (a *app) statusCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "status [対象...]",
-		Short: "トンネルの状態を表示する（全部 up なら終了コード 0）",
+		Use:               "status [対象...]",
+		Short:             "トンネルの状態を表示する（全部 up なら終了コード 0）",
+		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			cfg, _, err := a.load()
 			if err != nil {
