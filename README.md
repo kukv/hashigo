@@ -62,6 +62,19 @@ On Windows, unzip the archive and place `hashigo.exe` in a directory on `PATH`.
     cd hashigo
     make build   # bin/hashigo
 
+### Shell completion
+
+`hashigo completion <shell>` prints a completion script. Besides subcommands and flags, it completes the targets of `up` / `cmd` / `down` / `logs` / `status` / `doctor` (`env.name`, environment names, group names, and top-level tunnel names) from the config file. It reads the file given by `--config` if present. When the config file cannot be read, no targets are suggested.
+
+    # bash (requires bash-completion)
+    echo 'source <(hashigo completion bash)' >> ~/.bashrc
+    # zsh (compinit must be enabled)
+    echo 'source <(hashigo completion zsh)' >> ~/.zshrc
+    # fish
+    hashigo completion fish > ~/.config/fish/completions/hashigo.fish
+    # PowerShell
+    Add-Content $PROFILE 'hashigo completion powershell | Out-String | Invoke-Expression'
+
 ## Configuration
 
 hashigo reads the first file it finds:
