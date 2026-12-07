@@ -89,7 +89,7 @@ func (s *Supervisor) Run(ctx context.Context, units []Unit) error {
 	for _, u := range units {
 		for i, sp := range u.Driver.Preview() {
 			slots = append(slots, &slot{unit: u, index: i, label: "[" + u.ID + "] ", st: state.Slot{
-				Tunnel: u.ID, Env: u.Env, Protected: u.Protected, Ports: portStrings(sp.Ports), State: state.Starting,
+				Tunnel: u.ID, Env: u.Env, Protected: u.Protected, Ports: portStrings(sp.Ports), RemotePorts: remoteStrings(sp.Remote), State: state.Starting,
 			}})
 		}
 	}
@@ -127,6 +127,7 @@ func (s *Supervisor) Slots() []state.Slot {
 		sl.mu.Lock()
 		out[i] = sl.st
 		out[i].Ports = append([]string(nil), sl.st.Ports...)
+		out[i].RemotePorts = append([]string(nil), sl.st.RemotePorts...)
 		sl.mu.Unlock()
 	}
 	return out
@@ -242,7 +243,7 @@ func (s *Supervisor) prepare(ctx context.Context, sl *slot) (driver.ProcessSpec,
 		return driver.ProcessSpec{}, fmt.Errorf("起動するプロセスの数が変わりました（%d 個目がありません）", sl.index+1)
 	}
 	sp := specs[sl.index]
-	s.update(sl, func(st *state.Slot) { st.Ports = portStrings(sp.Ports) })
+	s.update(sl, func(st *state.Slot) { st.Ports, st.RemotePorts = portStrings(sp.Ports), remoteStrings(sp.Remote) })
 	return sp, nil
 }
 
@@ -343,7 +344,7 @@ func (s *Supervisor) health(ctx context.Context, sl *slot, sp driver.ProcessSpec
 			cur = st.State
 		})
 		switch {
-		case cur == state.Up && prev == state.Starting:
+		case cur == state.Up && prev == state.Starting && len(sp.Ports) > 0:
 			s.out.printf("%s接続を確認しました\n", sl.label)
 		case cur == state.Up && prev == state.Unhealthy:
 			s.out.printf("%s回復しました\n", sl.label)
@@ -370,6 +371,14 @@ func portStrings(ls []driver.Listen) []string {
 	out := make([]string, len(ls))
 	for i, l := range ls {
 		out[i] = l.String()
+	}
+	return out
+}
+
+func remoteStrings(ls []driver.Listen) []string {
+	var out []string
+	for _, l := range ls {
+		out = append(out, l.RemoteString())
 	}
 	return out
 }

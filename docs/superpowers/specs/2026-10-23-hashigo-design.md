@@ -214,6 +214,8 @@ environments:
 
 ### 3.4 forwards
 
+> 2026-12-08: `type: remote | dynamic` の記法は [リモートフォワードとダイナミックフォワード](2026-12-08-remote-dynamic-forward-design.md) で実装した。
+
 > 2026-12-07: この節の AWS 関連の記述（ECS / SSM のトンネル、`aws` / `session-manager-plugin`、`aws` / `aws_config` / `profile` / `region` の設定、事前認証など）は [AWS（ECS / SSM）トンネルの廃止](2026-12-06-drop-aws-design.md) で廃止した。
 
 - 短縮記法: `ローカルポート:宛先ホスト:宛先ポート`（例: `15432:db.internal:5432`）
@@ -283,6 +285,8 @@ type Driver interface {
 
 ### 4.1 SSH ドライバ
 
+> 2026-12-08: `-R` と `-D` の引数の組み立ては [リモートフォワードとダイナミックフォワード](2026-12-08-remote-dynamic-forward-design.md) で実装した。
+
 1トンネルにつき1つの ProcessSpec を返す。同じトンネルの forwards は `-L` を複数付けて1プロセスにまとめる。
 
 ```
@@ -324,6 +328,8 @@ ECS のコンテナには sshd が無いため、SSM Session Manager（ECS Exec�
 - **`cmd` の表示**: `<task-id>` / `<runtime-id>` はプレースホルダーで出し、それを解決するための `list-tasks` / `describe-tasks` のコマンドも並べて出す
 
 ### 4.3 拡張フェーズへの備え
+
+> 2026-12-08: この節の想定（`type: remote | dynamic`）は [リモートフォワードとダイナミックフォワード](2026-12-08-remote-dynamic-forward-design.md) で実装した。
 
 リモートフォワード（`-R`）とダイナミックフォワード（`-D`）は、SSH ドライバの引数の組み立てを増やすだけで足せる。forwards の詳細記法に `type: remote | dynamic` を足す想定で、今回は予約もしない（未知のキーとしてエラーになる）。
 
@@ -600,6 +606,8 @@ cobra で作る。全コマンド共通のフラグは `--config <path>` だけ�
 ### 拡張（今回は作らない）
 
 > 2026-12-08: バックグラウンド実行は [バックグラウンド実行（up -d / down / logs）](2026-12-08-background-run-design.md) で作った。
+
+> 2026-12-08: リモートフォワード（`-R`）とダイナミックフォワード（`-D`）は [リモートフォワードとダイナミックフォワード](2026-12-08-remote-dynamic-forward-design.md) で実装した。
 
 - バックグラウンド実行（`up -d` / `down` / `logs`。7.1 の状態ファイルを使う）
 - リモートフォワード（`-R`）とダイナミックフォワード（`-D`）

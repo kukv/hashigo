@@ -80,3 +80,25 @@ Windows 側の鍵を使うときの手順です。WSL の端末で、interop 経
 | 8-1 | `hashigo up`、`status`、`doctor` を実行する | 動く。状態ファイルは `~/.local/state/hashigo/run/` | |
 | 8-2 | `up` を `kill -9` で止めてから `status` を実行する | 残骸と判定されて削除される（`sysctl kern.proc.pid` で起動時刻を比べる） | |
 | 8-3 | `hashigo up -d <対象>` を実行して端末を閉じ、新しい端末で `status`、`logs`、`down` を実行する | 端末を閉じても `up`。`down` のあと `ssh` が残らない | |
+
+## 9. リモートフォワード（-R）とダイナミックフォワード（-D）
+
+[設計書](superpowers/specs/2026-12-08-remote-dynamic-forward-design.md) の機能の確認です。踏み台を経由して届くサーバーに、次の forwards を持つトンネルを1本用意します。
+
+```yaml
+forwards:
+  - { type: remote, remote: 8080, local: "localhost:3000" }
+  - { type: dynamic, local: 1080 }
+```
+
+手元では `localhost:3000` で何かが待ち受けているものとします（`python3 -m http.server 3000` など）。
+
+| # | 手順 | 合格の条件 | 結果 |
+|---|---|---|---|
+| 9-1 | `hashigo cmd <対象>` を実行する | `-R 8080:localhost:3000` と `-D 127.0.0.1:1080` が出る（`remote` の待ち受けアドレスを省略したので `-R` にアドレスは付かない） | |
+| 9-2 | `hashigo up <対象>` を実行し、手元で `curl --socks5-hostname 127.0.0.1:1080 http://<サーバー側から届く宛先>` を実行する | SOCKS 経由で宛先に届く | |
+| 9-3 | サーバーにログインし、`curl localhost:8080` を実行する | 手元の `localhost:3000` の応答が返る | |
+| 9-4 | 別の端末で `hashigo status` を実行する | Ports 列に `127.0.0.1:1080,R:8080` が出る（手元の待ち受けが先、`R:` が後）。状態は `up` | |
+| 9-5 | `-R` だけのトンネル（`dynamic` を外す）で `up` し、`status` を実行する | `unhealthy` にならず `up` と表示される | |
+| 9-6 | サーバーですでに 8080 を使っている状態で `up` する | `ExitOnForwardFailure` により ssh が終了し、再接続に回る（`[id] 終了しました` → `再接続します`） | |
+| 9-7 | `remote` を `"0.0.0.0:8080"` にして `up` し、サーバーの `GatewayPorts` が `no` のときと `yes` のときで、別のホストからサーバーの 8080 に接続する | `no` では届かず（ループバックだけ）、`yes` では届く | |

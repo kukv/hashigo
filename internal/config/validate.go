@@ -137,12 +137,20 @@ func (v *validator) groups() {
 func (v *validator) ports() {
 	owner := map[int]string{}
 	for _, t := range v.c.Tunnels() {
+		remote := map[int]bool{}
 		for _, f := range t.Forwards {
-			if prev, ok := owner[f.LocalPort]; ok {
-				v.add(t.Src.child("forwards"), "ローカルポート %d は %s と重複しています", f.LocalPort, prev)
+			if !f.ListensLocally() {
+				if remote[f.Port] {
+					v.add(t.Src.child("forwards"), "リモートの待ち受けポート %d が重複しています", f.Port)
+				}
+				remote[f.Port] = true
 				continue
 			}
-			owner[f.LocalPort] = t.ID()
+			if prev, ok := owner[f.Port]; ok {
+				v.add(t.Src.child("forwards"), "ローカルポート %d は %s と重複しています", f.Port, prev)
+				continue
+			}
+			owner[f.Port] = t.ID()
 		}
 	}
 }

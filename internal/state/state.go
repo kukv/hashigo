@@ -31,6 +31,7 @@ type Slot struct {
 	Env         string     `json:"env"`
 	Protected   bool       `json:"protected"`
 	Ports       []string   `json:"ports"`
+	RemotePorts []string   `json:"remote_ports,omitempty"`
 	State       string     `json:"state"`
 	ChildPID    int        `json:"child_pid"`
 	Reconnects  int        `json:"reconnects"`

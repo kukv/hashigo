@@ -68,7 +68,10 @@ tunnels:
       - { local: "127.0.0.1:16379", remote: "redis.internal:6379" }
   web:
     host: app1                       # ~/.ssh/config のエイリアスも使える
-    forwards: ["8080:localhost:80"]
+    forwards:
+      - "8080:localhost:80"
+      - { type: remote, remote: 9000, local: "localhost:3000" }   # -R: サーバーの 9000 -> 手元の 3000
+      - { type: dynamic, local: 1080 }                            # -D: 127.0.0.1:1080 で SOCKS プロキシ
 
 groups:
   prod: [prod-db, web]
@@ -102,6 +105,8 @@ groups:
 | `tunnels.<名前>` | トップレベル、環境 | `via` か `host`（どちらか一方）、`forwards`、`hostname`、`keepalive`、`ssh`、`ssh_config`、`type`（`ssh` だけ。省略できる） |
 | `groups.<名前>` | トップレベル | `環境.名前`、環境名、トップレベルのトンネル名の一覧 |
 | `environments.<名前>` | トップレベル | `protected`、`hosts`、`tunnels`、その環境のトンネルに継承する設定 |
+
+短縮記法は常に `-L` です。詳細記法では `type: local`（既定）、`remote`、`dynamic` を選べます。`type` によらず、`local` は手元側、`remote` はサーバー側を指します。`type: remote` では `remote` が待ち受け（`8080` か `アドレス:8080`）、`local` が宛先（`ホスト:ポート`）になります。`type: dynamic` で書けるのは `local`（待ち受け）だけです。`remote` の待ち受けをループバック以外にするには、サーバー側の `GatewayPorts` が必要です。hashigo は `remote` の待ち受けポートを確認せず、`status` には `R:8080` と表示します。
 
 フォワードは、アドレスを指定しない限り `127.0.0.1` で待ち受けます。`hashigo validate` は、未知のキー、存在しない参照、`via` の循環、環境をまたいだローカルポートの重複などを、`ファイル:行:列` 付きですべて報告します。
 
@@ -142,7 +147,8 @@ hashigo version
 | WSL 対応の簡素化 | relay と、WSL から Windows バイナリを操作する仕組みを廃止。WSL は Linux 版として動く |
 | AWS の廃止 | ECS / EC2（SSM）のフォワードと、`aws` / `aws_config` などの設定を廃止。SSH のトンネルだけを扱う |
 | バックグラウンド実行 | `up -d` / `down` / `logs` |
-| 拡張 | `-R` と `-D` のフォワード、シェル補完 |
+| リモートとダイナミックのフォワード | `-R` と `-D` のフォワード |
+| 拡張 | シェル補完 |
 
 詳しくは [設計書](docs/superpowers/specs/2026-10-23-hashigo-design.md) を参照してください。
 

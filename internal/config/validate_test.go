@@ -23,6 +23,19 @@ environments:
     tunnels:
       t2: { host: y, forwards: ["15432:db:5432"] }
 `, "ローカルポート 15432 は"},
+		{"dynamic とポートの重複", `
+tunnels:
+  t1: { host: x, forwards: ["1080:db:5432"] }
+  t2: { host: y, forwards: [{ type: dynamic, local: 1080 }] }
+`, "ローカルポート 1080 は"},
+		{"remote の待ち受けの重複", `
+tunnels:
+  t1:
+    host: x
+    forwards:
+      - { type: remote, remote: 8080, local: "localhost:3000" }
+      - { type: remote, remote: 8080, local: "localhost:3001" }
+`, "リモートの待ち受けポート 8080 が重複しています"},
 		{"環境名とトンネル名の衝突", `
 tunnels:
   dev: { host: x, forwards: ["15432:db:5432"] }
@@ -95,4 +108,8 @@ func TestValidateOK(t *testing.T) {
 	mustLoad(t, rootYAML)
 	mustLoad(t, "tunnels:\n  t1: { type: ssh, host: x, forwards: [\"15432:db:5432\"] }\n")
 	mustLoad(t, "tunnels:\n  t1: { host: x, forwards: [\"15432:db:5432\"] }\n")
+	// remote はサーバー側で待ち受けるので、手元のポートとは衝突しない
+	mustLoad(t, "tunnels:\n  t1: { host: x, forwards: [\"8080:db:80\"] }\n  t2: { host: y, forwards: [{ type: remote, remote: 8080, local: \"localhost:3000\" }] }\n")
+	// 別トンネル同士の remote はサーバー側の話なので確かめない
+	mustLoad(t, "tunnels:\n  t1: { host: x, forwards: [{ type: remote, remote: 8080, local: \"localhost:3000\" }] }\n  t2: { host: y, forwards: [{ type: remote, remote: 8080, local: \"localhost:3001\" }] }\n")
 }

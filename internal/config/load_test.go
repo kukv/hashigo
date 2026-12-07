@@ -46,7 +46,7 @@ func TestLoadRoot(t *testing.T) {
 	if db.ID() != "prod-db" {
 		t.Errorf("ID = %q", db.ID())
 	}
-	if f := root.Tunnels["web"].Forwards[0]; f.LocalPort != 8080 || f.RemoteHost != "localhost" {
+	if f := root.Tunnels["web"].Forwards[0]; f.Port != 8080 || f.DestHost != "localhost" {
 		t.Errorf("web の forward = %+v", f)
 	}
 	if h := root.Hosts["inner"]; h.User != "admin" || h.Via != "bastion" {
@@ -60,6 +60,31 @@ func TestLoadRoot(t *testing.T) {
 	}
 	if len(cfg.Files) != 1 {
 		t.Errorf("Files = %v", cfg.Files)
+	}
+}
+
+func TestLoadForwardTypes(t *testing.T) {
+	cfg, ps := loadString(t, `
+tunnels:
+  t1:
+    host: x
+    forwards:
+      - 15432:db:5432
+      - { type: remote, remote: 8080, local: "localhost:3000" }
+      - { type: dynamic, local: 1080 }
+`)
+	if len(ps) != 0 {
+		t.Fatalf("問題があってはならない: %v", ps)
+	}
+	fs := cfg.Envs[""].Tunnels["t1"].Forwards
+	want := []ForwardType{ForwardLocal, ForwardRemote, ForwardDynamic}
+	if len(fs) != len(want) {
+		t.Fatalf("forwards = %+v", fs)
+	}
+	for i, w := range want {
+		if fs[i].Type != w {
+			t.Errorf("forwards[%d].Type = %q, want %q", i, fs[i].Type, w)
+		}
 	}
 }
 
