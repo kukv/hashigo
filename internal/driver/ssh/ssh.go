@@ -56,18 +56,34 @@ func (d *Driver) args() []string {
 		args = append(args, "-J", strings.Join(d.o.Route.Jumps, ","))
 	}
 	for _, f := range d.o.Forwards {
-		args = append(args, "-L", fmt.Sprintf("%s:%d:%s:%d", bracket(f.Bind), f.Port, bracket(f.DestHost), f.DestPort))
+		switch f.Type {
+		case config.ForwardRemote:
+			spec := fmt.Sprintf("%d:%s:%d", f.Port, bracket(f.DestHost), f.DestPort)
+			if f.Bind != "" {
+				spec = bracket(f.Bind) + ":" + spec
+			}
+			args = append(args, "-R", spec)
+		case config.ForwardDynamic:
+			args = append(args, "-D", fmt.Sprintf("%s:%d", bracket(f.Bind), f.Port))
+		default:
+			args = append(args, "-L", fmt.Sprintf("%s:%d:%s:%d", bracket(f.Bind), f.Port, bracket(f.DestHost), f.DestPort))
+		}
 	}
 	return append(args, "--", d.o.Route.Dest)
 }
 
 // Preview は起動する ssh プロセスを返す。
 func (d *Driver) Preview() []driver.ProcessSpec {
-	ports := make([]driver.Listen, len(d.o.Forwards))
-	for i, f := range d.o.Forwards {
-		ports[i] = driver.Listen{Addr: f.Bind, Port: f.Port}
+	var ports, remote []driver.Listen
+	for _, f := range d.o.Forwards {
+		l := driver.Listen{Addr: f.Bind, Port: f.Port}
+		if f.ListensLocally() {
+			ports = append(ports, l)
+		} else {
+			remote = append(remote, l)
+		}
 	}
-	return []driver.ProcessSpec{{Tunnel: d.o.Tunnel, Path: d.o.Bin, Args: d.args(), Ports: ports}}
+	return []driver.ProcessSpec{{Tunnel: d.o.Tunnel, Path: d.o.Bin, Args: d.args(), Ports: ports, Remote: remote}}
 }
 
 // Prepare は Preview と同じものを返す。

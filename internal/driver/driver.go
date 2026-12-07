@@ -35,6 +35,7 @@ type ProcessSpec struct {
 	Args   []string
 	Env    []string // 追加する環境変数（KEY=VALUE）
 	Ports  []Listen // このプロセスが開くローカルポート
+	Remote []Listen // サーバー側で待ち受ける remote フォワード。接続の確認はしない（表示用）
 }
 
 // Driver はトンネルの種類ごとのコマンドの組み立て方。
