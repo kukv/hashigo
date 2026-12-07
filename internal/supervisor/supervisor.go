@@ -26,7 +26,6 @@ const (
 	minBackoff  = time.Second
 	maxBackoff  = 60 * time.Second
 	stableAfter = 60 * time.Second // これだけ動いたら、次のバックオフを 1s に戻す
-	tailSize    = 4096             // Classify に渡す stderr の末尾
 )
 
 // Unit は監視する1トンネル。
@@ -159,7 +158,6 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 	clk := s.clock()
 	delay := minBackoff
 	for {
-		var exit driver.Exit
 		var ranFor time.Duration
 		var lastErr string
 		sp, err := s.prepare(ctx, sl)
@@ -170,7 +168,6 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 			}
 			s.out.printf("%s準備に失敗しました: %v\n", sl.label, err)
 			lastErr = err.Error()
-			exit = sl.unit.Driver.Classify(err, nil)
 		} else {
 			started := clk.Now()
 			res := s.runOnce(ctx, sl, sp)
@@ -188,18 +185,9 @@ func (s *Supervisor) runSlot(ctx context.Context, sl *slot) {
 				return
 			}
 			lastErr = exitText(res.err)
-			exit = sl.unit.Driver.Classify(res.err, res.tail)
 		}
 		s.update(sl, func(st *state.Slot) { st.LastError = lastErr })
 
-		if exit.Fatal {
-			msg := exit.Message
-			if msg == "" {
-				msg = lastErr
-			}
-			s.fail(sl, msg)
-			return
-		}
 		if !sl.unit.Reconnect {
 			s.fail(sl, "reconnect: false のため再接続しません")
 			return
@@ -259,10 +247,9 @@ func (s *Supervisor) prepare(ctx context.Context, sl *slot) (driver.ProcessSpec,
 }
 
 type runResult struct {
-	err      error  // プロセスの終了理由
-	tail     []byte // stderr の末尾
-	stopped  bool   // ctx のキャンセルで止めた
-	startErr error  // 起動できなかった
+	err      error // プロセスの終了理由
+	stopped  bool  // ctx のキャンセルで止めた
+	startErr error // 起動できなかった
 }
 
 // runOnce はプロセスを1回起動し、終了するか ctx がキャンセルされるまで待つ。
@@ -293,7 +280,7 @@ func (s *Supervisor) runOnce(ctx context.Context, sl *slot, sp driver.ProcessSpe
 	case err := <-done:
 		lw.flush()
 		s.out.printf("%s終了しました: %s\n", sl.label, exitText(err))
-		return runResult{err: err, tail: lw.tail()}
+		return runResult{err: err}
 	case <-ctx.Done():
 		s.stop(child, done)
 		lw.flush()
@@ -405,22 +392,17 @@ func (s *syncWriter) printf(format string, args ...any) {
 	_, _ = fmt.Fprintf(s.w, format, args...)
 }
 
-// lineWriter は子プロセスの出力を行ごとに区切り、接頭辞を付けて書く。末尾 tailSize バイトを覚えておく。
+// lineWriter は子プロセスの出力を行ごとに区切り、接頭辞を付けて書く。
 type lineWriter struct {
 	out   *syncWriter
 	label string
 	mu    sync.Mutex
 	buf   []byte
-	last  []byte
 }
 
 func (l *lineWriter) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.last = append(l.last, p...)
-	if len(l.last) > tailSize {
-		l.last = l.last[len(l.last)-tailSize:]
-	}
 	l.buf = append(l.buf, p...)
 	for {
 		i := bytes.IndexByte(l.buf, '\n')
@@ -440,11 +422,4 @@ func (l *lineWriter) flush() {
 		l.out.printf("%s%s\n", l.label, strings.TrimRight(string(l.buf), "\r"))
 		l.buf = nil
 	}
-}
-
-// tail は出力の末尾 tailSize バイトの写しを返す。
-func (l *lineWriter) tail() []byte {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return append([]byte(nil), l.last...)
 }

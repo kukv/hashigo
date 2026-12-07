@@ -2,7 +2,6 @@ package ssh
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -69,12 +68,5 @@ func TestConfigFile(t *testing.T) {
 	got := strings.Join(d.Preview()[0].Args, " ")
 	if !strings.Contains(got, `-o BatchMode=yes -F /x/ssh_config -J bastion -L 127.0.0.1:15432:db:5432`) {
 		t.Errorf("-F は BatchMode の直後、-J の前: %s", got)
-	}
-}
-
-func TestClassifyAlwaysRetry(t *testing.T) {
-	d := New(Options{Tunnel: "x", Bin: "ssh", Route: config.Route{Dest: "h"}})
-	if ex := d.Classify(errors.New("exit status 255"), []byte("Permission denied")); ex.Fatal {
-		t.Error("ssh の終了はすべて再接続する")
 	}
 }

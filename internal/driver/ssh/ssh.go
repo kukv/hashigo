@@ -72,6 +72,3 @@ func (d *Driver) Preview() []driver.ProcessSpec {
 
 // Prepare は Preview と同じものを返す。
 func (d *Driver) Prepare(context.Context) ([]driver.ProcessSpec, error) { return d.Preview(), nil }
-
-// Classify は常に再接続とする。ssh の終了コードからは、直る問題かどうかを区別できない。
-func (d *Driver) Classify(error, []byte) driver.Exit { return driver.Exit{} }
