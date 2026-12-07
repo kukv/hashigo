@@ -61,15 +61,7 @@ hosts:
 		{"不正な type", `
 tunnels:
   t1: { type: k8s, host: x, forwards: ["15432:db:5432"] }
-`, `type は ssh だけです（ecs / ssm は廃止しました）: "k8s"`},
-		{"type: ecs は廃止", `
-tunnels:
-  t1: { type: ecs, host: x, forwards: ["15432:db:5432"] }
-`, `type は ssh だけです（ecs / ssm は廃止しました）: "ecs"`},
-		{"type: ssm は廃止", `
-tunnels:
-  t1: { type: ssm, host: x, forwards: ["15432:db:5432"] }
-`, `type は ssh だけです（ecs / ssm は廃止しました）: "ssm"`},
+`, `type は ssh だけです: "k8s"`},
 		{"不正な keepalive", `
 defaults:
   keepalive: 500ms

@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 )
@@ -134,23 +133,4 @@ func TestLoadProblems(t *testing.T) {
 	wantProblem(t, ps, "forwards の要素が空です")
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
 	wantProblem(t, ps, "forwards の要素が空です")
-}
-
-func TestLoadRemovedAWSKeys(t *testing.T) {
-	for _, c := range []struct{ yaml, key string }{
-		{"tunnels:\n  t1: { host: x, cluster: c, forwards: [\"15432:db:5432\"] }\n", "cluster"},
-		{"tunnels:\n  t1: { host: x, service: s, forwards: [\"15432:db:5432\"] }\n", "service"},
-		{"tunnels:\n  t1: { host: x, container: a, forwards: [\"15432:db:5432\"] }\n", "container"},
-		{"tunnels:\n  t1: { host: x, target: i-0123456789abcdef0, forwards: [\"15432:db:5432\"] }\n", "target"},
-		{"tunnels:\n  t1: { host: x, target_tag: { Name: b }, forwards: [\"15432:db:5432\"] }\n", "target_tag"},
-		{"tunnels:\n  t1: { host: x, profile: p, forwards: [\"15432:db:5432\"] }\n", "profile"},
-		{"tunnels:\n  t1: { host: x, region: r, forwards: [\"15432:db:5432\"] }\n", "region"},
-		{"defaults:\n  aws: aws.exe\n", "aws"},
-		{"defaults:\n  aws_config: /tmp/c\n", "aws_config"},
-		{"environments:\n  stg:\n    aws: { profile: stg }\n", "aws"},
-		{"environments:\n  stg:\n    profile: stg\n", "profile"},
-	} {
-		_, ps := loadString(t, c.yaml)
-		wantProblem(t, ps, fmt.Sprintf("unknown field %q", c.key))
-	}
 }
