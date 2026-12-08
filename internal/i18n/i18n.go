@@ -19,6 +19,7 @@ var localeFS embed.FS
 var supported = []language.Tag{language.English, language.Japanese}
 
 var (
+	loadOnce  sync.Once
 	mu        sync.RWMutex
 	bundle    *goi18n.Bundle
 	localizer *goi18n.Localizer
@@ -26,27 +27,36 @@ var (
 	current   = language.English
 )
 
-func init() {
-	bundle = goi18n.NewBundle(language.English)
-	bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
-	for _, name := range []string{"locales/active.en.yaml", "locales/active.ja.yaml"} {
-		f, err := bundle.LoadMessageFileFS(localeFS, name)
-		if err != nil {
-			// カタログは埋め込み済みなので、ここでの失敗はビルド時のバグ。
-			panic(err)
+// load はカタログを最初に使うときに一度だけ読み込む。init で読むと、
+// メッセージを出さないプロセス（偽の ssh として動くテストバイナリなど）まで
+// 起動のたびに読み込みを待つことになる。
+func load() {
+	loadOnce.Do(func() {
+		b := goi18n.NewBundle(language.English)
+		b.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
+		for _, name := range []string{"locales/active.en.yaml", "locales/active.ja.yaml"} {
+			f, err := b.LoadMessageFileFS(localeFS, name)
+			if err != nil {
+				// カタログは埋め込み済みなので、ここでの失敗はビルド時のバグ。
+				panic(err)
+			}
+			ids := make([]string, 0, len(f.Messages))
+			for _, m := range f.Messages {
+				ids = append(ids, m.ID)
+			}
+			sort.Strings(ids)
+			catalog[f.Tag] = ids
 		}
-		ids := make([]string, 0, len(f.Messages))
-		for _, m := range f.Messages {
-			ids = append(ids, m.ID)
-		}
-		sort.Strings(ids)
-		catalog[f.Tag] = ids
-	}
-	SetLanguage(language.English)
+		mu.Lock()
+		defer mu.Unlock()
+		bundle = b
+		localizer = goi18n.NewLocalizer(bundle, current.String())
+	})
 }
 
 // SetLanguage は表示言語を切り替える。
 func SetLanguage(tag language.Tag) {
+	load()
 	mu.Lock()
 	defer mu.Unlock()
 	current = tag
@@ -82,6 +92,7 @@ func Resolve(configLang, osLocale string) language.Tag {
 
 // IDs は今の言語のカタログにあるメッセージ ID を、ソートして返す。
 func IDs() []string {
+	load()
 	mu.RLock()
 	defer mu.RUnlock()
 	return slices.Clone(catalog[current])
@@ -107,6 +118,7 @@ func Tn(id string, n int) string {
 }
 
 func render(cfg *goi18n.LocalizeConfig) string {
+	load()
 	mu.RLock()
 	l := localizer
 	mu.RUnlock()

@@ -108,15 +108,15 @@ EOF
 phase_reconnect() {
   # ap の再起動で、ap を経由する three-hop だけが切れ、バックオフのあとで張り直される
   n=0
-  until grep -q '\[three-hop\] .*後に再接続します' "$LOG"; do
+  until grep -q '\[three-hop\] reconnecting in ' "$LOG"; do
     n=$((n + 1))
     if [ "$n" -ge 60 ]; then fail "three-hop の再接続が始まらない"; fi
     sleep 1
   done
   wait_echo 25432 90
   if ! echo_ok 15432; then fail "two-hop が止まっている"; fi
-  if grep -q '\[two-hop\] 終了しました' "$LOG"; then fail "ap の再起動で two-hop まで切れた"; fi
-  if grep -q '\[two-hop\] .*後に再接続します' "$LOG"; then fail "ap の再起動で two-hop まで切れた"; fi
+  if grep -q '\[two-hop\] exited' "$LOG"; then fail "ap の再起動で two-hop まで切れた"; fi
+  if grep -q '\[two-hop\] reconnecting in ' "$LOG"; then fail "ap の再起動で two-hop まで切れた"; fi
   check_status
   echo "OK: ap の再起動後に three-hop が張り直された"
 }
@@ -142,9 +142,9 @@ phase_stop() {
   done
   if [ "$(cat /tmp/up.rc 2>/dev/null || true)" != "0" ]; then fail "Ctrl-C 後の up の終了コードが 0 ではない"; fi
   for t in two-hop three-hop; do
-    if ! grep -q "\[$t\] 停止しました" "$LOG"; then fail "$t の停止が出力されない"; fi
+    if ! grep -q "\[$t\] stopped" "$LOG"; then fail "$t の停止が出力されない"; fi
   done
-  if grep -q 'すべてのトンネルが終了しました' "$LOG"; then fail "Ctrl-C ではなく全トンネルの終了で止まった"; fi
+  if grep -q 'all tunnels have exited' "$LOG"; then fail "Ctrl-C ではなく全トンネルの終了で止まった"; fi
   n=0
   while ssh_running && [ "$n" -lt 5 ]; do
     n=$((n + 1))
