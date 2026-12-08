@@ -1,0 +1,285 @@
+cli:
+  error_prefix:
+    other: "error:"
+  short:
+    root:
+      other: "Start, stop and monitor multi-hop SSH port forwards together"
+    version:
+      other: "Show the version"
+    validate:
+      other: "Validate the config file syntax and references"
+    cmd:
+      other: "Show the generated ssh commands (does not connect)"
+    up:
+      other: "Start tunnels (Ctrl-C stops all, -d runs in the background)"
+    down:
+      other: "Stop a background up (stops the whole up that contains the target tunnels)"
+    logs:
+      other: "Show the output of a background up"
+    status:
+      other: "Show tunnel status (exit code 0 only if all are up)"
+    doctor:
+      other: "Check the environment and config prerequisites (exit code 1 if any fail)"
+  flag:
+    config:
+      other: "path to the config file"
+    yes:
+      other: "skip the confirmation for protected environments"
+    detach:
+      other: "start in the background (stop with down, see output with logs)"
+    daemon_child:
+      other: "run as the child started by up -d (internal)"
+    follow:
+      other: "keep showing new output (ends when up ends or on Ctrl-C)"
+  arg:
+    targets:
+      other: "targets..."
+  cmd:
+    environment:
+      other: "Environment: {{.OS}}"
+  build:
+    unknown:
+      other: "(unknown)"
+  daemon:
+    exe_not_found:
+      other: "cannot find the hashigo executable"
+    start_failed:
+      other: "cannot start the background up"
+    started:
+      other: "Started in the background (pid {{.PID}})\nLog: {{.Log}}"
+    exited_early:
+      other: "the background up exited right after starting (log: {{.Log}})"
+    start_unconfirmed:
+      other: "cannot confirm that the background up (pid {{.PID}}) started; check the log: {{.Log}}"
+    no_runs_to_stop:
+      other: "no background up to stop"
+    stopped:
+      other: "Stopped (pid {{.PID}}): {{.Tunnels}}"
+    stop_failed:
+      other: "cannot stop the up with pid {{.PID}}"
+    stop_timeout:
+      other: "the up with pid {{.PID}} has not stopped after {{.Wait}}"
+    no_live_runs:
+      other: "no background up is running (logs of finished ups: {{.Dir}})"
+  up:
+    no_tunnels:
+      other: "no tunnels to start"
+    protected_non_tty:
+      other: "protected environments: {{.Names}}; run from a terminal and confirm, or pass --yes"
+    protected_prompt:
+      other: "protected environments: {{.Names}}. Start anyway? [y/N] "
+    cancelled:
+      other: "startup cancelled"
+    owner_external:
+      other: "a process outside hashigo"
+    owner_run:
+      other: "{{.Tunnel}} (up pid {{.PID}})"
+    port_busy:
+      other: "{{.Tunnel}}: {{.Addr}} is used by {{.Owner}}"
+    ports_busy:
+      other: "not starting because local ports are in use:\n  {{.List}}"
+    state_file_warning:
+      other: "warning: cannot use the state file: {{.Err}}"
+  status:
+    env:
+      other: "Env"
+    tunnel:
+      other: "Tunnel"
+    ports:
+      other: "Ports"
+    state:
+      other: "State"
+    reconnects:
+      other: "Reconnects"
+    last_error:
+      other: "Last error"
+    stopped:
+      other: "stopped"
+    external:
+      other: "in use by a process outside hashigo"
+    backoff:
+      other: "backoff (next try in {{.Seconds}}s)"
+
+config:
+  language_invalid:
+    other: 'language must be en or ja: {{.Value}}'
+  language_in_include:
+    other: "language can only be set in the main config file"
+  forward_format:
+    other: 'forwards must be local_port:dest_host:dest_port: {{.Value}}'
+  forward_dest_host_empty:
+    other: 'forwards destination host is empty: {{.Value}}'
+  forward_remote_missing:
+    other: 'a remote forward requires the "remote" key'
+  forward_dynamic_remote:
+    other: 'a dynamic forward cannot have remote: {{.Value}}'
+  forward_type_invalid:
+    other: 'forwards type must be local, remote or dynamic: {{.Value}}'
+  forward_key_missing:
+    other: 'forwards is missing {{.Key}}'
+  forward_listen_format:
+    other: '{{.Key}} must be a port or address:port: {{.Value}}'
+  forward_dest_format:
+    other: '{{.Key}} must be dest_host:dest_port: {{.Value}}'
+  port_invalid:
+    other: 'port must be an integer from 1 to 65535: {{.Value}}'
+  forward_unknown_key:
+    other: 'forwards has an unknown key {{.Key}}'
+  forward_shape:
+    other: 'forwards must be a string or {type, local, remote}'
+  file_not_found:
+    other: 'config file not found: {{.Path}}'
+  file_not_found_searched:
+    other: 'config file not found (searched: {{.Paths}})'
+  via_cycle:
+    other: 'via cycle: {{.Path}}'
+  via_host_not_found:
+    other: 'via host {{.Name}} not found'
+  route_via_host_not_found:
+    other: '{{.ID}}: via host {{.Name}} not found'
+  target_not_found:
+    other: 'no environment, group or tunnel matches {{.Name}}'
+  include_loop:
+    other: 'include loop: {{.Path}}'
+  file_unreadable:
+    other: 'cannot read config file: {{.Err}}'
+  defaults_duplicate:
+    other: 'defaults is also defined in {{.File}}'
+  env_duplicate:
+    other: 'environment {{.Name}} is also defined in {{.File}}'
+  group_duplicate:
+    other: 'group {{.Name}} is also defined in {{.File}}'
+  host_duplicate:
+    other: 'host {{.Name}} is also defined in {{.File}}'
+  tunnel_duplicate:
+    other: 'tunnel {{.Name}} is also defined in {{.File}}'
+  forwards_missing:
+    other: 'forwards is required'
+  forwards_item_empty:
+    other: 'forwards entry is empty'
+  name_has_dot:
+    other: 'name cannot contain ".": {{.Name}}'
+  tunnel_env_conflict:
+    other: 'tunnel {{.Name}} conflicts with an environment name'
+  group_env_conflict:
+    other: 'group {{.Name}} conflicts with an environment name'
+  group_tunnel_conflict:
+    other: 'group {{.Name}} conflicts with a tunnel name'
+  keepalive_invalid:
+    other: 'keepalive must be a duration of at least 1s, such as 30s: {{.Value}}'
+  host_missing:
+    other: 'host is required'
+  option_dash:
+    other: '{{.Key}} cannot start with "-": {{.Value}}'
+  type_ssh_only:
+    other: 'type must be ssh: {{.Value}}'
+  host_or_via:
+    other: 'set exactly one of host or via'
+  group_member_not_found:
+    other: 'group member {{.Name}} not found (groups cannot be nested)'
+  remote_port_duplicate:
+    other: 'remote listen port {{.Port}} is duplicated'
+  local_port_duplicate:
+    other: 'local port {{.Port}} is also used by {{.Prev}}'
+supervisor:
+  all_exited:
+    other: 'all tunnels have exited'
+  state_remove_failed:
+    other: 'warning: cannot remove the state file: {{.Err}}'
+  state_write_failed:
+    other: 'warning: cannot write the state file: {{.Err}}'
+  prepare_failed:
+    other: 'failed to prepare: {{.Err}}'
+  start_failed:
+    other: 'failed to start: {{.Err}}'
+  no_reconnect:
+    other: 'not reconnecting because reconnect is false'
+  reconnecting:
+    other: 'reconnecting in {{.Seconds}}s'
+  stopped:
+    other: 'stopped'
+  process_count_changed:
+    other: 'the number of processes to start changed (process {{.N}} is missing)'
+  started:
+    other: 'started (pid {{.PID}})'
+  exited:
+    other: 'exited: {{.Reason}}'
+  exit_code_zero:
+    other: 'exit code 0'
+  connected:
+    other: 'connection confirmed'
+  recovered:
+    other: 'recovered'
+  unhealthy:
+    other: 'cannot connect to {{.Addr}}'
+doctor:
+  na:
+    other: 'n/a'
+  title:
+    platform:
+      other: 'runtime environment'
+    ssh:
+      other: 'ssh'
+    ports:
+      other: 'local port conflicts'
+    ssh_config:
+      other: 'ssh config'
+    identity_files:
+      other: 'key files (IdentityFile)'
+    hosts:
+      other: 'missing hosts entries'
+  os:
+    other: 'OS: {{.OS}}'
+  tunnel_error:
+    other: '{{.ID}}: {{.Err}}'
+  ssh_version:
+    other: '{{.Bin}}: {{.Line}}'
+  ssh_run_failed:
+    other: '{{.Bin}}: cannot run {{.Arg}}: {{.Err}}'
+  port_in_use_hashigo:
+    other: '{{.Listen}}: in use by {{.Tunnel}} (up pid {{.PID}})'
+  port_in_use_other:
+    other: '{{.Listen}} ({{.ID}}): in use by a process outside hashigo'
+  no_conflicts:
+    other: 'no conflicts'
+  ssh_config_line:
+    other: 'ssh ({{.Bin}}, ssh_config: {{.Config}}): {{.Detail}}'
+  ssh_g_failed:
+    other: '{{.ID}}: ssh -G failed: {{.Err}}'
+  no_key_files:
+    other: '{{.ID}}: no key files found ({{.Missing}})'
+  key_files:
+    other: '{{.ID}}: {{.Files}}'
+  hosts_unreadable:
+    other: 'cannot read {{.Path}}: {{.Err}}'
+  hosts_missing:
+    other: '"127.0.0.1 {{.Name}}" is missing from {{.Files}} ({{.ID}})'
+  hosts_join:
+    other: ' and '
+  hosts_label:
+    other: '{{.Label}} side ({{.Path}})'
+  hosts_ok:
+    other: '{{.Name}}: configured'
+platform:
+  binary_setting_missing:
+    other: '{{.Kind}}: specified file does not exist: {{.Setting}}'
+  binary_not_found:
+    other: '{{.Name}} not found'
+  localappdata_unset:
+    other: 'cannot determine the state file location because LOCALAPPDATA is not set'
+  job_create_failed:
+    other: 'cannot create a Job Object for the child process'
+  job_assign_failed:
+    other: 'cannot assign the child process to a Job Object'
+  pid_not_found:
+    other: 'no process with pid {{.PID}}'
+  pid_exited:
+    other: 'pid {{.PID}} has exited'
+  stat_format:
+    other: '/proc/<pid>/stat has an unexpected format'
+  stat_fields:
+    other: '/proc/<pid>/stat has too few fields'
+  btime_missing:
+    other: '/proc/stat has no btime'
+  starttime_unsupported:
+    other: 'cannot get the process start time on this OS'

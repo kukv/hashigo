@@ -5,13 +5,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 // Runner は外部コマンドを実行して標準出力を返す。
@@ -93,14 +94,14 @@ func (h *Host) binary(kind, setting string) (string, error) {
 	case kind, kind + ".exe":
 	default:
 		if _, err := h.Stat(setting); err != nil {
-			return "", fmt.Errorf("%s に指定したファイルがありません: %s", kind, setting)
+			return "", errors.New(i18n.Tf("platform.binary_setting_missing", map[string]any{"Kind": kind, "Setting": setting}))
 		}
 		return setting, nil
 	}
 	if p, err := h.LookPath(name); err == nil {
 		return p, nil
 	}
-	return "", fmt.Errorf("%s が見つかりません", name)
+	return "", errors.New(i18n.Tf("platform.binary_not_found", map[string]any{"Name": name}))
 }
 
 // StateDir は状態ファイルを置くディレクトリを返す。
@@ -108,7 +109,7 @@ func (h *Host) StateDir() (string, error) {
 	if h.GOOS == "windows" {
 		d := h.Getenv("LOCALAPPDATA")
 		if d == "" {
-			return "", errors.New("LOCALAPPDATA が設定されていないため、状態ファイルの場所を決められません")
+			return "", errors.New(i18n.T("platform.localappdata_unset"))
 		}
 		return filepath.Join(d, "hashigo", "run"), nil
 	}

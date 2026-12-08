@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 // IsAlive は pid のプロセスが生きていて、その起動時刻が startedAt と 1 秒以内で一致するかを返す。
@@ -37,12 +39,12 @@ func formatStartToken(bootID string, ticks int64) string {
 func parseStatStartTicks(stat []byte) (int64, error) {
 	i := bytes.LastIndexByte(stat, ')')
 	if i < 0 {
-		return 0, errors.New("/proc/<pid>/stat の形式が想定と違います")
+		return 0, errors.New(i18n.T("platform.stat_format"))
 	}
 	// ) の後ろの最初の項目が 3 番目（state）なので、22 番目は添字 19
 	fields := strings.Fields(string(stat[i+1:]))
 	if len(fields) < 20 {
-		return 0, errors.New("/proc/<pid>/stat の項目が足りません")
+		return 0, errors.New(i18n.T("platform.stat_fields"))
 	}
 	return strconv.ParseInt(fields[19], 10, 64)
 }
@@ -54,5 +56,5 @@ func parseBootTime(stat []byte) (int64, error) {
 			return strconv.ParseInt(strings.TrimSpace(v), 10, 64)
 		}
 	}
-	return 0, errors.New("/proc/stat に btime がありません")
+	return 0, errors.New(i18n.T("platform.btime_missing"))
 }

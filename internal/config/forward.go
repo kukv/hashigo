@@ -2,10 +2,12 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"net"
 	"strconv"
 	"strings"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 const defaultBind = "127.0.0.1"
@@ -42,14 +44,14 @@ func (f Forward) ListensLocally() bool {
 func ParseForward(s string) (Forward, error) {
 	parts := strings.Split(s, ":")
 	if len(parts) != 3 {
-		return Forward{}, fmt.Errorf("forwards は ローカルポート:宛先ホスト:宛先ポート の形式で書きます: %q", s)
+		return Forward{}, errors.New(i18n.Tf("config.forward_format", map[string]any{"Value": strconv.Quote(s)}))
 	}
 	lp, err := parsePort(parts[0])
 	if err != nil {
 		return Forward{}, err
 	}
 	if parts[1] == "" {
-		return Forward{}, fmt.Errorf("forwards の宛先ホストが空です: %q", s)
+		return Forward{}, errors.New(i18n.Tf("config.forward_dest_host_empty", map[string]any{"Value": strconv.Quote(s)}))
 	}
 	rp, err := parsePort(parts[2])
 	if err != nil {
@@ -77,7 +79,7 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 			return Forward{}, err
 		}
 		if remote == "" {
-			return Forward{}, fmt.Errorf("remote に remote がありません")
+			return Forward{}, errors.New(i18n.T("config.forward_remote_missing"))
 		}
 		bind, port, err := parseListen("remote", remote, "")
 		if err != nil {
@@ -86,7 +88,7 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 		return Forward{Type: ForwardRemote, Bind: bind, Port: port, DestHost: h, DestPort: p}, nil
 	case ForwardDynamic:
 		if remote != "" {
-			return Forward{}, fmt.Errorf("dynamic には remote を書けません: %q", remote)
+			return Forward{}, errors.New(i18n.Tf("config.forward_dynamic_remote", map[string]any{"Value": strconv.Quote(remote)}))
 		}
 		bind, port, err := parseListen("local", local, defaultBind)
 		if err != nil {
@@ -94,20 +96,20 @@ func parseDetailedForward(typ, local, remote string) (Forward, error) {
 		}
 		return Forward{Type: ForwardDynamic, Bind: bind, Port: port}, nil
 	default:
-		return Forward{}, fmt.Errorf("forwards の type は local, remote, dynamic のどれかで書きます: %q", typ)
+		return Forward{}, errors.New(i18n.Tf("config.forward_type_invalid", map[string]any{"Value": strconv.Quote(typ)}))
 	}
 }
 
 // parseListen（key は利用者が書いたキー名で、エラー文言に使う）は待ち受け側の ポート番号 か アドレス:ポート を解釈する。アドレスが無ければ defBind を使う。
 func parseListen(key, s, defBind string) (string, int, error) {
 	if s == "" {
-		return "", 0, fmt.Errorf("forwards に %s がありません", key)
+		return "", 0, errors.New(i18n.Tf("config.forward_key_missing", map[string]any{"Key": key}))
 	}
 	bind := defBind
 	if strings.Contains(s, ":") {
 		h, p, err := net.SplitHostPort(s)
 		if err != nil {
-			return "", 0, fmt.Errorf("%s は ポート番号 か アドレス:ポート で書きます: %q", key, s)
+			return "", 0, errors.New(i18n.Tf("config.forward_listen_format", map[string]any{"Key": key, "Value": strconv.Quote(s)}))
 		}
 		if h != "" {
 			bind = h
@@ -125,7 +127,7 @@ func parseListen(key, s, defBind string) (string, int, error) {
 func parseDest(key, s string) (string, int, error) {
 	h, p, err := net.SplitHostPort(s)
 	if err != nil || h == "" {
-		return "", 0, fmt.Errorf("%s は 宛先ホスト:宛先ポート の形式で書きます: %q", key, s)
+		return "", 0, errors.New(i18n.Tf("config.forward_dest_format", map[string]any{"Key": key, "Value": strconv.Quote(s)}))
 	}
 	port, err := parsePort(p)
 	if err != nil {
@@ -137,7 +139,7 @@ func parseDest(key, s string) (string, int, error) {
 func parsePort(s string) (int, error) {
 	n, err := strconv.Atoi(s)
 	if err != nil || n < 1 || n > 65535 {
-		return 0, fmt.Errorf("ポート番号は 1〜65535 の整数で書きます: %q", s)
+		return 0, errors.New(i18n.Tf("config.port_invalid", map[string]any{"Value": strconv.Quote(s)}))
 	}
 	return n, nil
 }

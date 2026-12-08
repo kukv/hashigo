@@ -1,10 +1,11 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"path/filepath"
 	"strings"
 
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 )
 
@@ -13,7 +14,7 @@ import (
 func Find(explicit string, h *platform.Host) (string, error) {
 	if explicit != "" {
 		if _, err := h.Stat(explicit); err != nil {
-			return "", fmt.Errorf("設定ファイルがありません: %s", explicit)
+			return "", errors.New(i18n.Tf("config.file_not_found", map[string]any{"Path": explicit}))
 		}
 		return explicit, nil
 	}
@@ -28,5 +29,5 @@ func Find(explicit string, h *platform.Host) (string, error) {
 			return c, nil
 		}
 	}
-	return "", fmt.Errorf("設定ファイルが見つかりません（探した場所: %s）", strings.Join(cands, ", "))
+	return "", errors.New(i18n.Tf("config.file_not_found_searched", map[string]any{"Paths": strings.Join(cands, ", ")}))
 }

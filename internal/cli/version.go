@@ -5,6 +5,8 @@ import (
 	"runtime/debug"
 
 	"github.com/spf13/cobra"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 // Version はリリースビルドで -ldflags "-X github.com/kukv/hashigo/internal/cli.Version=v1.2.3" により設定する。
@@ -23,7 +25,7 @@ func version() string {
 func newVersionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
-		Short: "バージョンを表示する",
+		Short: i18n.T("cli.short.version"),
 		Args:  cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			_, _ = fmt.Fprintln(c.OutOrStdout(), version())

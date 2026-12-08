@@ -1,0 +1,285 @@
+cli:
+  error_prefix:
+    other: "エラー:"
+  short:
+    root:
+      other: "多段 SSH のポートフォワードをまとめて起動・停止・監視する"
+    version:
+      other: "バージョンを表示する"
+    validate:
+      other: "設定ファイルの構文と参照を検証する"
+    cmd:
+      other: "生成される ssh コマンドを表示する（接続はしない）"
+    up:
+      other: "トンネルを起動する（Ctrl-C で全停止、-d でバックグラウンド）"
+    down:
+      other: "バックグラウンドの up を止める（対象のトンネルを含む up を丸ごと止める）"
+    logs:
+      other: "バックグラウンドの up の出力を表示する"
+    status:
+      other: "トンネルの状態を表示する（全部 up なら終了コード 0）"
+    doctor:
+      other: "実行環境と設定の前提条件を確かめる（✗ があれば終了コード 1）"
+  flag:
+    config:
+      other: "設定ファイルのパス"
+    yes:
+      other: "protected 環境の確認を省略する"
+    detach:
+      other: "バックグラウンドで起動する（止めるのは down、出力は logs）"
+    daemon_child:
+      other: "up -d が起動した子として動く（内部用）"
+    follow:
+      other: "新しい出力を待って表示し続ける（up が終わるか Ctrl-C で終了）"
+  arg:
+    targets:
+      other: "対象..."
+  cmd:
+    environment:
+      other: "実行環境: {{.OS}}"
+  build:
+    unknown:
+      other: "(不明)"
+  daemon:
+    exe_not_found:
+      other: "hashigo の実行ファイルの場所が分かりません"
+    start_failed:
+      other: "バックグラウンドの up を起動できません"
+    started:
+      other: "バックグラウンドで起動しました（pid {{.PID}}）\nログ: {{.Log}}"
+    exited_early:
+      other: "バックグラウンドの up が起動直後に終了しました（ログ: {{.Log}}）"
+    start_unconfirmed:
+      other: "バックグラウンドの up（pid {{.PID}}）の起動を確認できません。ログを確かめてください: {{.Log}}"
+    no_runs_to_stop:
+      other: "止めるバックグラウンドの up がありません"
+    stopped:
+      other: "停止しました（pid {{.PID}}）: {{.Tunnels}}"
+    stop_failed:
+      other: "pid {{.PID}} の up を止められません"
+    stop_timeout:
+      other: "pid {{.PID}} の up が {{.Wait}} たっても止まりません"
+    no_live_runs:
+      other: "動いているバックグラウンドの up がありません（終了した up のログ: {{.Dir}}）"
+  up:
+    no_tunnels:
+      other: "起動するトンネルがありません"
+    protected_non_tty:
+      other: "{{.Names}} は protected です。端末から実行して確認に答えるか、--yes を付けてください"
+    protected_prompt:
+      other: "{{.Names}} は protected です。起動しますか? [y/N] "
+    cancelled:
+      other: "起動を取りやめました"
+    owner_external:
+      other: "hashigo 外のプロセス"
+    owner_run:
+      other: "{{.Tunnel}}（pid {{.PID}} の up）"
+    port_busy:
+      other: "{{.Tunnel}} の {{.Addr}} → {{.Owner}}"
+    ports_busy:
+      other: "ローカルポートが使用中のため起動しません:\n  {{.List}}"
+    state_file_warning:
+      other: "警告: 状態ファイルを使えません: {{.Err}}"
+  status:
+    env:
+      other: "環境"
+    tunnel:
+      other: "トンネル"
+    ports:
+      other: "ポート"
+    state:
+      other: "状態"
+    reconnects:
+      other: "再接続"
+    last_error:
+      other: "最終エラー"
+    stopped:
+      other: "停止"
+    external:
+      other: "hashigo 外のプロセスが使用中"
+    backoff:
+      other: "backoff (次回 {{.Seconds}}s 後)"
+
+config:
+  language_invalid:
+    other: 'language は en か ja で書きます: {{.Value}}'
+  language_in_include:
+    other: "language はメインの設定ファイルにだけ書けます"
+  forward_format:
+    other: 'forwards は ローカルポート:宛先ホスト:宛先ポート の形式で書きます: {{.Value}}'
+  forward_dest_host_empty:
+    other: 'forwards の宛先ホストが空です: {{.Value}}'
+  forward_remote_missing:
+    other: 'remote に remote がありません'
+  forward_dynamic_remote:
+    other: 'dynamic には remote を書けません: {{.Value}}'
+  forward_type_invalid:
+    other: 'forwards の type は local, remote, dynamic のどれかで書きます: {{.Value}}'
+  forward_key_missing:
+    other: 'forwards に {{.Key}} がありません'
+  forward_listen_format:
+    other: '{{.Key}} は ポート番号 か アドレス:ポート で書きます: {{.Value}}'
+  forward_dest_format:
+    other: '{{.Key}} は 宛先ホスト:宛先ポート の形式で書きます: {{.Value}}'
+  port_invalid:
+    other: 'ポート番号は 1〜65535 の整数で書きます: {{.Value}}'
+  forward_unknown_key:
+    other: 'forwards に未知のキー {{.Key}} があります'
+  forward_shape:
+    other: 'forwards は文字列か {type, local, remote} で書きます'
+  file_not_found:
+    other: '設定ファイルがありません: {{.Path}}'
+  file_not_found_searched:
+    other: '設定ファイルが見つかりません（探した場所: {{.Paths}}）'
+  via_cycle:
+    other: 'via が循環しています: {{.Path}}'
+  via_host_not_found:
+    other: 'via のホスト {{.Name}} が見つかりません'
+  route_via_host_not_found:
+    other: '{{.ID}}: via のホスト {{.Name}} が見つかりません'
+  target_not_found:
+    other: '{{.Name}} に一致する環境・グループ・トンネルがありません'
+  include_loop:
+    other: 'include がループしています: {{.Path}}'
+  file_unreadable:
+    other: '設定ファイルを読めません: {{.Err}}'
+  defaults_duplicate:
+    other: 'defaults は {{.File}} でも定義されています'
+  env_duplicate:
+    other: '環境 {{.Name}} は {{.File}} でも定義されています'
+  group_duplicate:
+    other: 'グループ {{.Name}} は {{.File}} でも定義されています'
+  host_duplicate:
+    other: 'ホスト {{.Name}} は {{.File}} でも定義されています'
+  tunnel_duplicate:
+    other: 'トンネル {{.Name}} は {{.File}} でも定義されています'
+  forwards_missing:
+    other: 'forwards がありません'
+  forwards_item_empty:
+    other: 'forwards の要素が空です'
+  name_has_dot:
+    other: '名前に . は使えません: {{.Name}}'
+  tunnel_env_conflict:
+    other: 'トンネル {{.Name}} は環境名と衝突しています'
+  group_env_conflict:
+    other: 'グループ {{.Name}} は環境名と衝突しています'
+  group_tunnel_conflict:
+    other: 'グループ {{.Name}} はトンネル名と衝突しています'
+  keepalive_invalid:
+    other: 'keepalive は 30s のような 1 秒以上の時間で書きます: {{.Value}}'
+  host_missing:
+    other: 'host がありません'
+  option_dash:
+    other: '{{.Key}} は - で始められません: {{.Value}}'
+  type_ssh_only:
+    other: 'type は ssh だけです: {{.Value}}'
+  host_or_via:
+    other: 'host か via のどちらか一方を書きます'
+  group_member_not_found:
+    other: 'グループのメンバー {{.Name}} が見つかりません（グループの入れ子はできません）'
+  remote_port_duplicate:
+    other: 'リモートの待ち受けポート {{.Port}} が重複しています'
+  local_port_duplicate:
+    other: 'ローカルポート {{.Port}} は {{.Prev}} と重複しています'
+supervisor:
+  all_exited:
+    other: "すべてのトンネルが終了しました"
+  state_remove_failed:
+    other: "警告: 状態ファイルを削除できません: {{.Err}}"
+  state_write_failed:
+    other: "警告: 状態ファイルを書けません: {{.Err}}"
+  prepare_failed:
+    other: "準備に失敗しました: {{.Err}}"
+  start_failed:
+    other: "起動できませんでした: {{.Err}}"
+  no_reconnect:
+    other: "reconnect: false のため再接続しません"
+  reconnecting:
+    other: "{{.Seconds}}s 後に再接続します"
+  stopped:
+    other: "停止しました"
+  process_count_changed:
+    other: "起動するプロセスの数が変わりました（{{.N}} 個目がありません）"
+  started:
+    other: "起動しました (pid {{.PID}})"
+  exited:
+    other: "終了しました: {{.Reason}}"
+  exit_code_zero:
+    other: "終了コード 0"
+  connected:
+    other: "接続を確認しました"
+  recovered:
+    other: "回復しました"
+  unhealthy:
+    other: "{{.Addr}} に接続できません"
+doctor:
+  na:
+    other: "対象外"
+  title:
+    platform:
+      other: "実行環境"
+    ssh:
+      other: "ssh"
+    ports:
+      other: "ローカルポートの衝突"
+    ssh_config:
+      other: "ssh の config"
+    identity_files:
+      other: "鍵ファイル（IdentityFile）"
+    hosts:
+      other: "hosts の設定漏れ"
+  os:
+    other: "OS: {{.OS}}"
+  tunnel_error:
+    other: "{{.ID}}: {{.Err}}"
+  ssh_version:
+    other: "{{.Bin}}: {{.Line}}"
+  ssh_run_failed:
+    other: "{{.Bin}}: {{.Arg}} を実行できません: {{.Err}}"
+  port_in_use_hashigo:
+    other: "{{.Listen}}: {{.Tunnel}}（pid {{.PID}} の up）が使用中"
+  port_in_use_other:
+    other: "{{.Listen}}（{{.ID}}）: hashigo 外のプロセスが使用中"
+  no_conflicts:
+    other: "衝突なし"
+  ssh_config_line:
+    other: "ssh ({{.Bin}}, ssh_config: {{.Config}}): {{.Detail}}"
+  ssh_g_failed:
+    other: "{{.ID}}: ssh -G に失敗しました: {{.Err}}"
+  no_key_files:
+    other: "{{.ID}}: 鍵ファイルが1つも見つかりません（{{.Missing}}）"
+  key_files:
+    other: "{{.ID}}: {{.Files}}"
+  hosts_unreadable:
+    other: "{{.Path}} を読めません: {{.Err}}"
+  hosts_missing:
+    other: "「127.0.0.1 {{.Name}}」が {{.Files}}にありません（{{.ID}}）"
+  hosts_join:
+    other: "と"
+  hosts_label:
+    other: "{{.Label}} 側（{{.Path}}）"
+  hosts_ok:
+    other: "{{.Name}}: 設定済み"
+platform:
+  binary_setting_missing:
+    other: "{{.Kind}} に指定したファイルがありません: {{.Setting}}"
+  binary_not_found:
+    other: "{{.Name}} が見つかりません"
+  localappdata_unset:
+    other: "LOCALAPPDATA が設定されていないため、状態ファイルの場所を決められません"
+  job_create_failed:
+    other: "子プロセス用の Job Object を作れません"
+  job_assign_failed:
+    other: "子プロセスを Job Object に入れられません"
+  pid_not_found:
+    other: "pid {{.PID}} のプロセスがありません"
+  pid_exited:
+    other: "pid {{.PID}} は終了しています"
+  stat_format:
+    other: "/proc/<pid>/stat の形式が想定と違います"
+  stat_fields:
+    other: "/proc/<pid>/stat の項目が足りません"
+  btime_missing:
+    other: "/proc/stat に btime がありません"
+  starttime_unsupported:
+    other: "この OS ではプロセスの起動時刻を取得できません"

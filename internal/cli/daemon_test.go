@@ -3,9 +3,12 @@ package cli
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -48,7 +51,7 @@ func TestUpDetachedLogsDown(t *testing.T) {
 	p := writeConfig(t, upYAML(port, true))
 
 	code, out, errOut := runHost(h, "up", "-d", "--yes", "--config", p, "prod")
-	if code != 0 || !strings.Contains(out, "バックグラウンドで起動しました") {
+	if code != 0 || !strings.Contains(out, "Started in the background") {
 		t.Fatalf("up -d: code=%d out=%s err=%s", code, out, errOut)
 	}
 	testutil.WaitPort(t, port, 5*time.Second)
@@ -59,11 +62,11 @@ func TestUpDetachedLogsDown(t *testing.T) {
 
 	testutil.Eventually(t, 5*time.Second, func() bool {
 		_, out, _ := runHost(h, "logs", "--config", p, "prod.db")
-		return strings.Contains(out, "[prod.db] 起動しました")
+		return strings.Contains(out, "[prod.db] started")
 	}, "logs に up の出力が出ない")
 
 	code, out, errOut = runHost(h, "down")
-	if code != 0 || !strings.Contains(out, "停止しました（pid") || !strings.Contains(out, "prod.db") {
+	if code != 0 || !strings.Contains(out, "Stopped (pid") || !strings.Contains(out, "prod.db") {
 		t.Fatalf("down: code=%d out=%s err=%s", code, out, errOut)
 	}
 	// Windows では ssh.exe が Job Object のハンドルが閉じてから終わるので、少し遅れることがある
@@ -74,7 +77,7 @@ func TestUpDetachedLogsDown(t *testing.T) {
 	if b, _ := os.ReadFile(runs[0].Log); len(b) == 0 {
 		t.Error("down のあともログは残す")
 	}
-	if code, _, errOut := runHost(h, "down"); code != 1 || !strings.Contains(errOut, "止めるバックグラウンドの up がありません") {
+	if code, _, errOut := runHost(h, "down"); code != 1 || !strings.Contains(errOut, "no background up to stop") {
 		t.Errorf("止めるものが無ければエラー: code=%d %s", code, errOut)
 	}
 }
@@ -90,10 +93,10 @@ func TestDownAndLogsIgnoreForegroundUp(t *testing.T) {
 	if err := state.New(dir, os.Getpid()).Write(state.Run{PID: os.Getpid(), StartedAt: st, Slots: []state.Slot{{Tunnel: "prod.db"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, errOut := runWith(t, h, "down"); code != 1 || !strings.Contains(errOut, "止めるバックグラウンドの up がありません") {
+	if code, _, errOut := runWith(t, h, "down"); code != 1 || !strings.Contains(errOut, "no background up to stop") {
 		t.Errorf("down: code=%d %s", code, errOut)
 	}
-	if code, _, errOut := runWith(t, h, "logs"); code != 1 || !strings.Contains(errOut, "動いているバックグラウンドの up がありません") {
+	if code, _, errOut := runWith(t, h, "logs"); code != 1 || !strings.Contains(errOut, "no background up is running") {
 		t.Errorf("logs: code=%d %s", code, errOut)
 	}
 }
@@ -181,5 +184,26 @@ func TestShowLogsFollow(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("up が終わっても logs -f が終わらない")
+	}
+}
+
+// up -d の子は、設定ファイルの language で、ログに書くエラーの言語を決める。
+func TestDaemonChildUsesConfigLanguage(t *testing.T) {
+	h := realHost(t)
+	logDir, _ := h.LogDir()
+	p := writeConfig(t, "language: ja\n"+fmt.Sprintf("defaults:\n  ssh: %q\nenvironments:\n  prod:\n    tunnels:\n      db:\n        host: example\n        forwards: [\"%d:db:5432\"]\n",
+		filepath.Join(t.TempDir(), "no-such-ssh"), testutil.FreePort(t)))
+
+	cmd := exec.Command(os.Args[0], "up", "--config", p, "--yes", "--"+daemonChildFlag, "--", "prod")
+	cmd.Env = append(os.Environ(), cliMainEnv+"=1")
+	if err := cmd.Run(); err == nil {
+		t.Fatal("存在しない ssh なら子はエラーで終わる")
+	}
+	b, err := os.ReadFile(filepath.Join(logDir, strconv.Itoa(cmd.ProcessState.Pid())+".log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(b), "エラー:") {
+		t.Errorf("ログ = %q, want 日本語のエラーで始まる", b)
 	}
 }

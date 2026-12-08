@@ -1,9 +1,13 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 // LookupHost は環境内のホストを探し、無ければルート環境を探す。
@@ -22,7 +26,7 @@ func (c *Config) LookupHost(env, name string) *Host {
 type cycleError struct{ path []string }
 
 func (e *cycleError) Error() string {
-	return "via が循環しています: " + strings.Join(e.path, " → ")
+	return i18n.Tf("config.via_cycle", map[string]any{"Path": strings.Join(e.path, " → ")})
 }
 
 // hostChain は h から via をたどったホストの列 [h, h の via, ...] を返す。
@@ -31,7 +35,7 @@ func (c *Config) hostChain(h *Host) ([]*Host, error) {
 	for cur := h; cur.Via != ""; {
 		next := c.LookupHost(cur.Env, cur.Via)
 		if next == nil {
-			return nil, fmt.Errorf("via のホスト %q が見つかりません", cur.Via)
+			return nil, errors.New(i18n.Tf("config.via_host_not_found", map[string]any{"Name": strconv.Quote(cur.Via)}))
 		}
 		if slices.Contains(chain, next) {
 			var ids []string
@@ -68,7 +72,7 @@ func (c *Config) Route(t *Tunnel) (Route, error) {
 	h := c.LookupHost(t.Env, name)
 	if h == nil {
 		if t.Via != "" {
-			return Route{}, fmt.Errorf("%s: via のホスト %q が見つかりません", t.ID(), t.Via)
+			return Route{}, errors.New(i18n.Tf("config.route_via_host_not_found", map[string]any{"ID": t.ID(), "Name": strconv.Quote(t.Via)}))
 		}
 		return Route{Dest: t.Host}, nil
 	}
@@ -140,7 +144,7 @@ func (c *Config) Select(targets []string) ([]*Tunnel, error) {
 	for _, name := range targets {
 		ts, ok := c.lookupTarget(name, true)
 		if !ok {
-			return nil, fmt.Errorf("%q に一致する環境・グループ・トンネルがありません", name)
+			return nil, errors.New(i18n.Tf("config.target_not_found", map[string]any{"Name": strconv.Quote(name)}))
 		}
 		for _, t := range ts {
 			if !seen[t] {

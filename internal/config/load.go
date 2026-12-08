@@ -1,13 +1,15 @@
 package config
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/kukv/hashigo/internal/i18n"
 )
 
 type loader struct {
@@ -36,8 +38,29 @@ func Load(path string) (*Config, error) {
 	return l.cfg, nil
 }
 
-func (l *loader) problemf(src Source, format string, args ...any) {
-	l.problems = append(l.problems, Problem{File: src.File, path: src.Path, Msg: fmt.Sprintf(format, args...)})
+// PeekLanguage は設定ファイルの一番上の language の値を返す。
+// 読めない・壊れている・書かれていないときは "" を返す。
+func PeekLanguage(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var r struct {
+		Language string `yaml:"language"`
+	}
+	if err := yaml.Unmarshal(data, &r); err != nil {
+		return ""
+	}
+	return r.Language
+}
+
+func (l *loader) problemf(src Source, id string, data map[string]any) {
+	l.problemMsg(src, i18n.Tf(id, data))
+}
+
+// problemMsg は翻訳済みの文言をそのまま問題にする。
+func (l *loader) problemMsg(src Source, msg string) {
+	l.problems = append(l.problems, Problem{File: src.File, path: src.Path, Msg: msg})
 }
 
 func (l *loader) finish() Problems {
@@ -53,7 +76,7 @@ func (l *loader) finish() Problems {
 
 func (l *loader) loadFile(path string, from Source) {
 	if slices.Contains(l.stack, path) {
-		l.problemf(from, "include がループしています: %s", strings.Join(append(l.stack, path), " → "))
+		l.problemf(from, "config.include_loop", map[string]any{"Path": strings.Join(append(l.stack, path), " → ")})
 		return
 	}
 	if l.seen[path] {
@@ -63,7 +86,7 @@ func (l *loader) loadFile(path string, from Source) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		l.problemf(from, "設定ファイルを読めません: %v", err)
+		l.problemf(from, "config.file_unreadable", map[string]any{"Err": err.Error()})
 		return
 	}
 	l.cfg.Files = append(l.cfg.Files, path)
@@ -88,10 +111,19 @@ func (l *loader) loadFile(path string, from Source) {
 }
 
 func (l *loader) merge(file string, r *rawFile) {
+	if r.Language != "" {
+		src := Source{File: file, Path: []any{"language"}}
+		if len(l.cfg.Files) > 1 {
+			l.problemf(src, "config.language_in_include", nil)
+		} else {
+			l.cfg.Language = r.Language
+			l.cfg.languageSrc = src
+		}
+	}
 	if r.Defaults != nil {
 		src := Source{File: file, Path: []any{"defaults"}}
 		if l.hasDefaults {
-			l.problemf(src, "defaults は %s でも定義されています", l.cfg.defaultsSrc.File)
+			l.problemf(src, "config.defaults_duplicate", map[string]any{"File": l.cfg.defaultsSrc.File})
 		} else {
 			l.hasDefaults = true
 			l.cfg.defaultsSrc = src
@@ -108,7 +140,7 @@ func (l *loader) merge(file string, r *rawFile) {
 	for name, e := range r.Environments {
 		src := Source{File: file, Path: []any{"environments", name}}
 		if old, ok := l.cfg.Envs[name]; ok {
-			l.problemf(src, "環境 %q は %s でも定義されています", name, old.Src.File)
+			l.problemf(src, "config.env_duplicate", map[string]any{"Name": strconv.Quote(name), "File": old.Src.File})
 			continue
 		}
 		env := &Env{
@@ -130,7 +162,7 @@ func (l *loader) merge(file string, r *rawFile) {
 	for name, members := range r.Groups {
 		src := Source{File: file, Path: []any{"groups", name}}
 		if old, ok := l.cfg.Groups[name]; ok {
-			l.problemf(src, "グループ %q は %s でも定義されています", name, old.Src.File)
+			l.problemf(src, "config.group_duplicate", map[string]any{"Name": strconv.Quote(name), "File": old.Src.File})
 			continue
 		}
 		l.cfg.Groups[name] = &Group{Name: name, Members: members, Src: src}
@@ -139,7 +171,7 @@ func (l *loader) merge(file string, r *rawFile) {
 
 func (l *loader) addHost(env *Env, name string, r rawHost, src Source) {
 	if old, ok := env.Hosts[name]; ok {
-		l.problemf(src, "ホスト %q は %s でも定義されています", name, old.Src.File)
+		l.problemf(src, "config.host_duplicate", map[string]any{"Name": strconv.Quote(name), "File": old.Src.File})
 		return
 	}
 	env.Hosts[name] = &Host{Name: name, Env: env.Name, Host: r.Host, User: r.User, Via: r.Via, Src: src}
@@ -147,7 +179,7 @@ func (l *loader) addHost(env *Env, name string, r rawHost, src Source) {
 
 func (l *loader) addTunnel(env *Env, name string, r rawTunnel, src Source) {
 	if old, ok := env.Tunnels[name]; ok {
-		l.problemf(src, "トンネル %q は %s でも定義されています", name, old.Src.File)
+		l.problemf(src, "config.tunnel_duplicate", map[string]any{"Name": strconv.Quote(name), "File": old.Src.File})
 		return
 	}
 	t := &Tunnel{
@@ -161,15 +193,15 @@ func (l *loader) addTunnel(env *Env, name string, r rawTunnel, src Source) {
 		t.Type = "ssh"
 	}
 	if len(r.Forwards) == 0 {
-		l.problemf(src, "forwards がありません")
+		l.problemf(src, "config.forwards_missing", nil)
 	}
 	for i, f := range r.Forwards {
 		if f.Err != nil {
-			l.problemf(src.child("forwards", i), "%v", f.Err)
+			l.problemMsg(src.child("forwards", i), f.Err.Error())
 			continue
 		}
 		if f.Port == 0 {
-			l.problemf(src.child("forwards", i), "forwards の要素が空です")
+			l.problemf(src.child("forwards", i), "config.forwards_item_empty", nil)
 			continue
 		}
 		t.Forwards = append(t.Forwards, f.Forward)

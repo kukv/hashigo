@@ -37,7 +37,7 @@ func TestIncludeDuplicate(t *testing.T) {
 		"main.yaml": "include: [a.yaml]\nenvironments:\n  dev: {}\n",
 		"a.yaml":    "environments:\n  dev: {}\n",
 	})
-	wantProblem(t, ps, `環境 "dev" は`)
+	wantProblem(t, ps, `environment "dev" is also`)
 }
 
 func TestIncludeLoop(t *testing.T) {
@@ -45,10 +45,10 @@ func TestIncludeLoop(t *testing.T) {
 		"main.yaml": "include: [a.yaml]\n",
 		"a.yaml":    "include: [main.yaml]\n",
 	})
-	wantProblem(t, ps, "include がループしています")
+	wantProblem(t, ps, "include loop")
 }
 
 func TestIncludeMissing(t *testing.T) {
 	_, ps := loadFiles(t, map[string]string{"main.yaml": "include: [nope.yaml]\n"})
-	wantProblem(t, ps, "設定ファイルを読めません")
+	wantProblem(t, ps, "cannot read config file")
 }

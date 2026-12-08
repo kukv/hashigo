@@ -14,11 +14,11 @@ func TestParseStatStartTicks(t *testing.T) {
 	if err != nil || got != 98765 {
 		t.Fatalf("parseStatStartTicks = %d, %v", got, err)
 	}
-	if _, err := parseStatStartTicks([]byte("1234 (x) S 1")); err == nil {
-		t.Error("項目が足りなければエラー")
+	if _, err := parseStatStartTicks([]byte("1234 (x) S 1")); err == nil || err.Error() != "/proc/<pid>/stat has too few fields" {
+		t.Errorf("項目が足りなければエラー: %v", err)
 	}
-	if _, err := parseStatStartTicks([]byte("no paren")); err == nil {
-		t.Error(") が無ければエラー")
+	if _, err := parseStatStartTicks([]byte("no paren")); err == nil || err.Error() != "/proc/<pid>/stat has an unexpected format" {
+		t.Errorf(") が無ければエラー: %v", err)
 	}
 }
 
@@ -54,8 +54,8 @@ func TestParseBootTime(t *testing.T) {
 	if err != nil || got != 1700000000 {
 		t.Fatalf("parseBootTime = %d, %v", got, err)
 	}
-	if _, err := parseBootTime([]byte("cpu 1\n")); err == nil {
-		t.Error("btime が無ければエラー")
+	if _, err := parseBootTime([]byte("cpu 1\n")); err == nil || err.Error() != "/proc/stat has no btime" {
+		t.Errorf("btime が無ければエラー: %v", err)
 	}
 }
 

@@ -107,6 +107,20 @@ func TestStateDir(t *testing.T) {
 	h.Getenv = func(string) string { return "" }
 	if _, err := h.StateDir(); err == nil {
 		t.Error("Windows で LOCALAPPDATA が無ければエラー")
+	} else if want := "cannot determine the state file location because LOCALAPPDATA is not set"; err.Error() != want {
+		t.Errorf("LOCALAPPDATA 未設定のエラー = %q, want %q", err.Error(), want)
+	}
+}
+
+func TestBinaryErrorMessages(t *testing.T) {
+	h := newHost(nil, nil, nil, nil)
+	h.Stat = func(string) (fs.FileInfo, error) { return nil, os.ErrNotExist }
+	h.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
+	if _, err := h.SSHBinary("/no/such/ssh"); err == nil || err.Error() != "ssh: specified file does not exist: /no/such/ssh" {
+		t.Errorf("指定したファイルが無いときのエラー = %v", err)
+	}
+	if _, err := h.SSHBinary("auto"); err == nil || err.Error() != "ssh not found" {
+		t.Errorf("PATH に無いときのエラー = %v", err)
 	}
 }
 

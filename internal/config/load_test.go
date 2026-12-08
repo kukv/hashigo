@@ -5,6 +5,55 @@ import (
 	"testing"
 )
 
+func TestPeekLanguage(t *testing.T) {
+	dir := t.TempDir()
+	cases := []struct {
+		name, content, want string
+	}{
+		{"ja", "language: ja\nhosts: {}\n", "ja"},
+		{"キー無し", "hosts: {}\n", ""},
+		{"未知のキーを許す", "language: en\nunknown_key: 1\n", "en"},
+		{"壊れた YAML", "language: [\n", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := writeFile(t, dir, "peek.yaml", c.content)
+			if got := PeekLanguage(p); got != c.want {
+				t.Errorf("PeekLanguage = %q, want %q", got, c.want)
+			}
+		})
+	}
+	if got := PeekLanguage(dir + "/nope.yaml"); got != "" {
+		t.Errorf("存在しないパス: %q", got)
+	}
+}
+
+func TestLanguageValidation(t *testing.T) {
+	for _, v := range []string{"de", "ja-JP", "JA"} {
+		_, ps := loadString(t, "hosts: {}\nlanguage: "+v+"\n")
+		wantProblem(t, ps, `language must be en or ja: "`+v+`"`)
+		if len(ps) != 1 || ps[0].Line != 2 {
+			t.Errorf("%s: 位置が language の行ではない: %+v", v, ps)
+		}
+	}
+	for _, v := range []string{"en", "ja"} {
+		if cfg := mustLoad(t, "language: "+v+"\n"); cfg.Language != v {
+			t.Errorf("Language = %q, want %q", cfg.Language, v)
+		}
+	}
+}
+
+func TestLanguageInIncludedFile(t *testing.T) {
+	_, ps := loadFiles(t, map[string]string{
+		"main.yaml": "include: [a.yaml]\n",
+		"a.yaml":    "language: ja\n",
+	})
+	wantProblem(t, ps, "language can only be set in the main config file")
+	if len(ps) != 1 || !strings.HasSuffix(ps[0].File, "a.yaml") || ps[0].Line != 1 {
+		t.Errorf("位置が include 先の language の行ではない: %+v", ps)
+	}
+}
+
 const rootYAML = `
 defaults:
   ssh: auto
@@ -120,17 +169,17 @@ func TestLoadProblems(t *testing.T) {
 	}
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards:\n      - 15432:db\n      - { local: 1, remote: db, extra: 1 }\n")
-	wantProblem(t, ps, "ローカルポート:宛先ホスト:宛先ポート")
-	wantProblem(t, ps, `未知のキー "extra"`)
+	wantProblem(t, ps, "local_port:dest_host:dest_port")
+	wantProblem(t, ps, `unknown key "extra"`)
 	if !strings.Contains(ps[0].String(), "hashigo.yaml:5:") {
 		t.Errorf("forwards の問題は該当行を指す: %s", ps[0].String())
 	}
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n")
-	wantProblem(t, ps, "forwards がありません")
+	wantProblem(t, ps, "forwards is required")
 
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [~]\n")
-	wantProblem(t, ps, "forwards の要素が空です")
+	wantProblem(t, ps, "forwards entry is empty")
 	_, ps = loadString(t, "tunnels:\n  t1:\n    host: x\n    forwards: [\"1:a:1\", ~]\n")
-	wantProblem(t, ps, "forwards の要素が空です")
+	wantProblem(t, ps, "forwards entry is empty")
 }

@@ -76,10 +76,10 @@ func TestStatusRows(t *testing.T) {
 	if r := got["dev/db"]; r.State != "up" || r.Ports != "127.0.0.1:15432,127.0.0.1:16379" {
 		t.Errorf("dev.db = %+v", r)
 	}
-	if r := got["prod/db"]; r.State != "backoff (次回 12s 後)" || r.Reconnects != 3 || !r.Protected || r.LastError != "exit status 255" {
+	if r := got["prod/db"]; r.State != "backoff (next try in 12s)" || r.Reconnects != 3 || !r.Protected || r.LastError != "exit status 255" {
 		t.Errorf("prod.db = %+v", r)
 	}
-	if r := got["/web"]; r.State != "hashigo 外のプロセスが使用中" {
+	if r := got["/web"]; r.State != "in use by a process outside hashigo" {
 		t.Errorf("web = %+v", r)
 	}
 
@@ -93,7 +93,7 @@ func TestStatusRows(t *testing.T) {
 				t.Errorf("failed = %+v", r)
 			}
 		case "/web":
-			if r.State != "停止" {
+			if r.State != "stopped" {
 				t.Errorf("状態ファイルも接続も無ければ停止: %+v", r)
 			}
 		}
@@ -144,7 +144,7 @@ func TestStatusRowsRemote(t *testing.T) {
 	if r := rowOf(slot("mix", []string{"127.0.0.1:15432"}, state.Up), open, "mix"); r.State != "up" || r.Ports != "127.0.0.1:15432,R:8080" {
 		t.Errorf("local+remote = %+v", r)
 	}
-	if r := rowOf(nil, none, "rt"); r.State != "停止" || r.Ports != "R:8080" {
+	if r := rowOf(nil, none, "rt"); r.State != "stopped" || r.Ports != "R:8080" {
 		t.Errorf("状態ファイルが無い remote = %+v", r)
 	}
 }
@@ -179,7 +179,7 @@ func TestStatusCmd(t *testing.T) {
 	h := testHost(t)
 
 	code, out, _ := runWith(t, h, "status", "--config", p)
-	if code != 1 || !strings.Contains(out, "hashigo 外のプロセスが使用中") || !strings.Contains(out, "環境") {
+	if code != 1 || !strings.Contains(out, "in use by a process outside hashigo") || !strings.Contains(out, "Env") {
 		t.Fatalf("状態ファイルが無ければ hashigo 外: code=%d\n%s", code, out)
 	}
 

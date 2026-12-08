@@ -19,6 +19,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kukv/hashigo/internal/config"
+	"github.com/kukv/hashigo/internal/i18n"
 	"github.com/kukv/hashigo/internal/platform"
 	"github.com/kukv/hashigo/internal/state"
 )
@@ -55,12 +57,12 @@ func (a *app) upDetached(c *cobra.Command, args []string, yes bool) error {
 	removeOldLogs(logDir, a.liveRuns(), time.Now())
 	exe, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("hashigo の実行ファイルの場所が分かりません: %w", err)
+		return fmt.Errorf("%s: %w", i18n.T("cli.daemon.exe_not_found"), err)
 	}
 	// protected の確認はここで済ませたので、子には --yes を渡す
 	cmd := exec.Command(exe, append([]string{"up", "--config", path, "--yes", "--" + daemonChildFlag, "--"}, args...)...)
 	if err := platform.StartDetached(cmd); err != nil {
-		return fmt.Errorf("バックグラウンドの up を起動できません: %w", err)
+		return fmt.Errorf("%s: %w", i18n.T("cli.daemon.start_failed"), err)
 	}
 	pid := cmd.Process.Pid
 	logPath := daemonLogPath(logDir, pid)
@@ -74,16 +76,16 @@ func (a *app) upDetached(c *cobra.Command, args []string, yes bool) error {
 	defer tick.Stop()
 	for {
 		if _, err := os.Stat(filepath.Join(stateDir, strconv.Itoa(pid)+".json")); err == nil {
-			_, _ = fmt.Fprintf(c.OutOrStdout(), "バックグラウンドで起動しました（pid %d）\nログ: %s\n", pid, logPath)
+			_, _ = fmt.Fprintln(c.OutOrStdout(), i18n.Tf("cli.daemon.started", map[string]any{"PID": pid, "Log": logPath}))
 			return nil
 		}
 		select {
 		case <-exited:
 			b, _ := os.ReadFile(logPath)
 			_, _ = c.ErrOrStderr().Write(b)
-			return fmt.Errorf("バックグラウンドの up が起動直後に終了しました（ログ: %s）", logPath)
+			return errors.New(i18n.Tf("cli.daemon.exited_early", map[string]any{"Log": logPath}))
 		case <-deadline:
-			return fmt.Errorf("バックグラウンドの up（pid %d）の起動を確認できません。ログを確かめてください: %s", pid, logPath)
+			return errors.New(i18n.Tf("cli.daemon.start_unconfirmed", map[string]any{"PID": pid, "Log": logPath}))
 		case <-tick.C:
 		}
 	}
@@ -155,6 +157,9 @@ func (a *app) detachedRuns(args []string) ([]state.Run, error) {
 		for _, t := range tunnels {
 			ids[t.ID()] = true
 		}
+	} else if p, err := config.Find(a.configPath, a.d.Host); err == nil {
+		// 設定ファイルが無くても down / logs は動くので、見つかったときだけ言語を決める。
+		a.applyLanguage(p)
 	}
 	var out []state.Run
 	for _, r := range a.liveRuns() {
@@ -181,8 +186,8 @@ func runTunnels(r state.Run) string {
 
 func (a *app) downCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "down [対象...]",
-		Short:             "バックグラウンドの up を止める（対象のトンネルを含む up を丸ごと止める）",
+		Use:               "down [" + i18n.T("cli.arg.targets") + "]",
+		Short:             i18n.T("cli.short.down"),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			runs, err := a.detachedRuns(args)
@@ -190,7 +195,7 @@ func (a *app) downCmd() *cobra.Command {
 				return err
 			}
 			if len(runs) == 0 {
-				return errors.New("止めるバックグラウンドの up がありません")
+				return errors.New(i18n.T("cli.daemon.no_runs_to_stop"))
 			}
 			dir, err := a.d.Host.StateDir()
 			if err != nil {
@@ -202,7 +207,7 @@ func (a *app) downCmd() *cobra.Command {
 					failed = append(failed, err.Error())
 					continue
 				}
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "停止しました（pid %d）: %s\n", r.PID, runTunnels(r))
+				_, _ = fmt.Fprintln(c.OutOrStdout(), i18n.Tf("cli.daemon.stopped", map[string]any{"PID": r.PID, "Tunnels": runTunnels(r)}))
 			}
 			if len(failed) > 0 {
 				return errors.New(strings.Join(failed, "\n"))
@@ -216,12 +221,12 @@ func (a *app) downCmd() *cobra.Command {
 // 止まらなくても強制終了はしない。up だけを殺すと、別のプロセスグループの ssh がポートを持ったまま残る。
 func stopRun(r state.Run, stateDir string) error {
 	if err := platform.StopProcess(r.PID); err != nil && runAlive(r) {
-		return fmt.Errorf("pid %d の up を止められません: %w", r.PID, err)
+		return fmt.Errorf("%s: %w", i18n.Tf("cli.daemon.stop_failed", map[string]any{"PID": r.PID}), err)
 	}
 	deadline := time.Now().Add(stopWait)
 	for runAlive(r) {
 		if time.Now().After(deadline) {
-			return fmt.Errorf("pid %d の up が %s たっても止まりません", r.PID, stopWait)
+			return errors.New(i18n.Tf("cli.daemon.stop_timeout", map[string]any{"PID": r.PID, "Wait": stopWait.String()}))
 		}
 		time.Sleep(pollEvery)
 	}
@@ -231,8 +236,8 @@ func stopRun(r state.Run, stateDir string) error {
 func (a *app) logsCmd() *cobra.Command {
 	var follow bool
 	c := &cobra.Command{
-		Use:               "logs [対象...]",
-		Short:             "バックグラウンドの up の出力を表示する",
+		Use:               "logs [" + i18n.T("cli.arg.targets") + "]",
+		Short:             i18n.T("cli.short.logs"),
 		ValidArgsFunction: a.completeTargets,
 		RunE: func(c *cobra.Command, args []string) error {
 			runs, err := a.detachedRuns(args)
@@ -241,14 +246,14 @@ func (a *app) logsCmd() *cobra.Command {
 			}
 			if len(runs) == 0 {
 				dir, _ := a.d.Host.LogDir()
-				return fmt.Errorf("動いているバックグラウンドの up がありません（終了した up のログ: %s）", dir)
+				return errors.New(i18n.Tf("cli.daemon.no_live_runs", map[string]any{"Dir": dir}))
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return showLogs(ctx, c.OutOrStdout(), runs, follow, runAlive)
 		},
 	}
-	c.Flags().BoolVarP(&follow, "follow", "f", false, "新しい出力を待って表示し続ける（up が終わるか Ctrl-C で終了）")
+	c.Flags().BoolVarP(&follow, "follow", "f", false, i18n.T("cli.flag.follow"))
 	return c
 }
 

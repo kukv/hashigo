@@ -67,7 +67,7 @@ func TestUpRunsAndStops(t *testing.T) {
 	if code := waitCode(t, done); code != 0 {
 		t.Fatalf("Ctrl-C で止めたら終了コード 0: %d\n%s", code, stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "[prod.db] 停止しました") {
+	if !strings.Contains(stderr.String(), "[prod.db] stopped") {
 		t.Errorf("stderr = %s", stderr.String())
 	}
 }
@@ -82,7 +82,7 @@ func TestUpProtected(t *testing.T) {
 	}
 
 	_, done, stderr = startUp(t, "n\n", true, "up", "--config", p, "prod")
-	if code := waitCode(t, done); code != 1 || !strings.Contains(stderr.String(), "起動を取りやめました") {
+	if code := waitCode(t, done); code != 1 || !strings.Contains(stderr.String(), "startup cancelled") {
 		t.Fatalf("n で取りやめ: code=%d %s", code, stderr.String())
 	}
 
@@ -111,13 +111,13 @@ func TestUpPortBusy(t *testing.T) {
 	p := writeConfig(t, upYAML(port, false))
 
 	_, done, stderr := startUp(t, "", false, "up", "--config", p, "prod")
-	if code := waitCode(t, done); code != 1 || !strings.Contains(stderr.String(), "使用中") {
+	if code := waitCode(t, done); code != 1 || !strings.Contains(stderr.String(), "in use") {
 		t.Fatalf("使用中のポートがあれば起動しない: code=%d %s", code, stderr.String())
 	}
-	if strings.Contains(stderr.String(), "起動しました") {
+	if strings.Contains(stderr.String(), "started") {
 		t.Error("何も起動してはいけない")
 	}
-	if !strings.Contains(stderr.String(), "hashigo 外のプロセス") {
+	if !strings.Contains(stderr.String(), "a process outside hashigo") {
 		t.Errorf("状態ファイルに無ければ hashigo 外のプロセス: %s", stderr.String())
 	}
 }
@@ -163,7 +163,7 @@ func TestUpPortOwner(t *testing.T) {
 	if code := waitCode(t, done); code != 1 {
 		t.Fatalf("code=%d", code)
 	}
-	if want := fmt.Sprintf("other.db（pid %d の up）", os.Getpid()); !strings.Contains(stderr.String(), want) {
+	if want := fmt.Sprintf("other.db (up pid %d)", os.Getpid()); !strings.Contains(stderr.String(), want) {
 		t.Errorf("衝突相手を状態ファイルから特定する: %s", stderr.String())
 	}
 }
