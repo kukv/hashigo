@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -325,9 +326,18 @@ func TestStopDuringBackoff(t *testing.T) {
 
 func TestHealthUp(t *testing.T) {
 	var out testutil.SyncBuffer
-	port := testutil.FreePort(t)
+	// 子の待ち受けより先に最初の確認が走っても成功するよう、テスト側で待ち受けたポートを確かめさせる
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	u := fakeUnit("a", testutil.FreePort(t))
+	sd := u.Driver.(staticDriver)
+	sd.specs[0].Ports = []driver.Listen{{Addr: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port}}
+	u.Driver = sd
 	s := &Supervisor{Out: &out, HealthInterval: 100 * time.Millisecond, HealthTimeout: 200 * time.Millisecond}
-	cancel, done := start(t, s, fakeUnit("a", port))
+	cancel, done := start(t, s, u)
 	testutil.Eventually(t, 5*time.Second, func() bool { return firstState(s) == state.Up }, "up にならない")
 	if got := s.Slots()[0]; !got.Healthy || got.CheckedAt == nil || got.ChildPID == 0 {
 		t.Errorf("up の状態 = %+v", got)
@@ -364,14 +374,13 @@ func TestHealthUnhealthyDoesNotKill(t *testing.T) {
 	port, closed := testutil.FreePort(t), testutil.FreePort(t)
 	u := fakeUnit("a", port)
 	sd := u.Driver.(staticDriver)
-	sd.specs[0].Ports = append(sd.specs[0].Ports, driver.Listen{Addr: "127.0.0.1", Port: closed})
+	// 子の待ち受けより先に最初の確認が走っても、報告されるのが closed になるよう先頭に置く
+	sd.specs[0].Ports = append([]driver.Listen{{Addr: "127.0.0.1", Port: closed}}, sd.specs[0].Ports...)
 	u.Driver = sd
 	s := &Supervisor{Out: &out, HealthInterval: 100 * time.Millisecond, HealthTimeout: 200 * time.Millisecond}
 	cancel, done := start(t, s, u)
 	testutil.Eventually(t, 5*time.Second, func() bool { return firstState(s) == state.Unhealthy }, "unhealthy にならない")
-	if !testutil.PortOpen(port) {
-		t.Error("unhealthy でもプロセスは kill しない")
-	}
+	testutil.Eventually(t, 5*time.Second, func() bool { return testutil.PortOpen(port) }, "unhealthy でもプロセスは kill しない")
 	cancel()
 	_ = wait(t, done)
 	if want := fmt.Sprintf("[a] unhealthy: cannot connect to 127.0.0.1:%d", closed); !strings.Contains(out.String(), want) {
