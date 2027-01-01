@@ -60,7 +60,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       # mise.toml で固定したツール（gotestsum）を入れる。Renovate の mise manager がバージョンを追従する。
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       # Windows の既定の pwsh は -coverprofile=coverage.out をドットで分けてしまうため、
       # 3つの OS とも bash で同じコマンドを使う。
       - name: Test
@@ -69,7 +69,7 @@ jobs:
       # テスト結果はジョブのサマリーに、カバレッジは PR のコメントに出す。
       # カバレッジのコメントは PR に1つなので、3つの OS が上書きし合わないよう ubuntu だけが出す。
       - name: Test Report
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request' }}
         with:
           name: Test Report
